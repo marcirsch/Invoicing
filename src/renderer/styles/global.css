@@ -138,6 +138,9 @@ main:has(.invoice-workspace:not(.print-only)) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.9rem 1rem;
 }
+.company-logo-setting {
+  grid-column: 1 / -1;
+}
 .panel > .button-row {
   margin-top: 1.1rem;
 }
@@ -159,6 +162,35 @@ main:has(.invoice-workspace:not(.print-only)) {
   border-radius: 7px;
   background: var(--surface);
   color: var(--text);
+}
+.invoice-number-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem 1rem;
+}
+.invoice-number-preview-field {
+  display: flex;
+  grid-column: 1 / -1;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 54px;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 620;
+}
+.invoice-number-preview {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
 }
 .field-error {
   color: var(--danger);
@@ -1017,6 +1049,9 @@ td {
     width: 100%;
   }
   .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .invoice-number-grid {
     grid-template-columns: 1fr;
   }
   .button-row > button {

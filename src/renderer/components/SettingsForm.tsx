@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { Settings } from '../../shared/domain/settings';
+import { createInvoiceNumberProposal } from '../../shared/invoice/numbering';
 import { settingsSchema } from '../../shared/validation/settingsValidation';
 
 interface Props {
@@ -182,10 +183,31 @@ export function SettingsForm({
             settings.company.bankName,
             (value) => company('bankName', value),
           )}
+          <div className="field company-logo-setting">
+            Company logo
+            <div className="path-setting">
+              {settings.company.logoDataUrl ? (
+                <img
+                  className="settings-logo"
+                  src={settings.company.logoDataUrl}
+                  alt="Selected company logo"
+                />
+              ) : (
+                <span>No logo selected</span>
+              )}
+              <button
+                type="button"
+                className="secondary"
+                onClick={onSelectLogo}
+              >
+                Choose logo…
+              </button>
+            </div>
+          </div>
         </div>
       </fieldset>
       <fieldset disabled={loading || saving}>
-        <legend>Invoice defaults</legend>
+        <legend>Invoice Defaults</legend>
         <div className="form-grid">
           <label className="field" htmlFor="currency">
             Default currency
@@ -211,28 +233,6 @@ export function SettingsForm({
               onChange({ ...settings, paymentTermDays: Number(value) }),
             'number',
           )}
-          {field(
-            'Invoice prefix',
-            'invoice-prefix',
-            settings.invoicePrefix,
-            (value) => onChange({ ...settings, invoicePrefix: value }),
-          )}
-          {field(
-            'Invoice year',
-            'invoice-year',
-            settings.invoiceYear,
-            (value) => onChange({ ...settings, invoiceYear: value }),
-          )}
-          {field(
-            'Next sequence number',
-            'invoice-sequence',
-            settings.nextSequence,
-            (value) => onChange({ ...settings, nextSequence: Number(value) }),
-            'number',
-          )}
-          {field('Template', 'invoice-template', settings.template, (value) =>
-            onChange({ ...settings, template: value }),
-          )}
         </div>
         <label className="field settings-footer" htmlFor="invoice-footer">
           Invoice footer text
@@ -246,20 +246,37 @@ export function SettingsForm({
         </label>
       </fieldset>
       <fieldset disabled={loading || saving}>
-        <legend>Invoice logo</legend>
-        <div className="path-setting">
-          {settings.company.logoDataUrl ? (
-            <img
-              className="settings-logo"
-              src={settings.company.logoDataUrl}
-              alt="Selected invoice logo"
-            />
-          ) : (
-            <span>No logo selected</span>
+        <legend>Invoice number</legend>
+        <div className="invoice-number-grid">
+          {field(
+            'Invoice number prefix',
+            'invoice-prefix',
+            settings.invoicePrefix,
+            (value) => onChange({ ...settings, invoicePrefix: value }),
           )}
-          <button type="button" className="secondary" onClick={onSelectLogo}>
-            Choose logo…
-          </button>
+          {field(
+            'Invoice number year',
+            'invoice-year',
+            settings.invoiceYear,
+            (value) => onChange({ ...settings, invoiceYear: value }),
+          )}
+          {field(
+            'Next Invoice number',
+            'invoice-sequence',
+            settings.nextSequence,
+            (value) => onChange({ ...settings, nextSequence: Number(value) }),
+            'number',
+          )}
+          <div className="invoice-number-preview-field">
+            <span>Current invoice number preview</span>
+            <output
+              className="invoice-number-preview"
+              aria-label="Current invoice number preview"
+              aria-live="polite"
+            >
+              {createInvoiceNumberProposal(settings)}
+            </output>
+          </div>
         </div>
       </fieldset>
       <fieldset disabled={loading || saving}>

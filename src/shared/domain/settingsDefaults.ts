@@ -23,7 +23,6 @@ export const defaultSettings: Settings = {
   invoicePrefix: 'RE-',
   invoiceYear: String(new Date().getFullYear()),
   nextSequence: 1,
-  template: 'default',
   appearance: 'system',
   invoiceFooter: '',
 };

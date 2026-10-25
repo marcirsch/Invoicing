@@ -30,7 +30,6 @@ export const settingsBaseSchema = z.object({
   invoicePrefix: z.string(),
   invoiceYear: z.string(),
   nextSequence: z.number().int().nonnegative(),
-  template: z.string(),
   appearance: z.enum(['system', 'light', 'dark']),
   invoiceFooter: z.string().max(2000).default(''),
 });

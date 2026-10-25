@@ -8,7 +8,6 @@ export interface Settings {
   invoicePrefix: string;
   invoiceYear: string;
   nextSequence: number;
-  template: string;
   appearance: 'system' | 'light' | 'dark';
   invoiceFooter: string;
 }
