@@ -154,7 +154,8 @@ main:has(.invoice-workspace:not(.print-only)) {
 }
 .field input,
 .field select,
-.search-field input {
+.search-field input,
+.invoice-additional-notes textarea {
   width: 100%;
   min-height: 42px;
   padding: 0.55rem 0.65rem;
@@ -509,6 +510,9 @@ td {
 .invoice-editor .invoice-services {
   margin-top: 1.5rem;
 }
+.invoice-editor .invoice-additional-notes {
+  margin-top: 1.5rem;
+}
 .invoice-services-divider {
   height: 0;
   margin: 0 0 1.15rem;
@@ -540,6 +544,10 @@ td {
 .invoice-editor textarea {
   min-height: 6rem;
   resize: vertical;
+}
+.invoice-additional-notes textarea {
+  margin-top: 0.7rem;
+  font-size: 1rem;
 }
 .issue-action-bar {
   position: sticky;

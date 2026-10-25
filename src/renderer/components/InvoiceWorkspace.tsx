@@ -672,13 +672,20 @@ function InvoiceWorkspaceContent({
             })}
           </div>
         </section>
-        <label className="field">
-          Notes
+        <section
+          className="invoice-additional-notes"
+          aria-labelledby="invoice-additional-notes-title"
+        >
+          <hr className="invoice-services-divider" />
+          <div className="invoice-services-heading">
+            <h3 id="invoice-additional-notes-title">Additional notes</h3>
+          </div>
           <textarea
+            aria-labelledby="invoice-additional-notes-title"
             value={draft.notes}
             onChange={(event) => onChange({ notes: event.target.value })}
           />
-        </label>
+        </section>
         {onIssue && (
           <div className="issue-action-bar">
             <div className="issue-action-context" aria-live="polite">
