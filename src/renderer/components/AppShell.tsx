@@ -133,8 +133,8 @@ export function AppShell({
       <header className="app-header">
         <div className="app-header-inner">
           <div>
-            <p className="eyebrow">LOCAL INVOICING</p>
-            <h1>Invoicing</h1>
+            <p className="eyebrow">INVOICING MADE SIMPLE</p>
+            <h1>Invoice creator</h1>
           </div>
           <nav aria-label="Main navigation">
             <button
