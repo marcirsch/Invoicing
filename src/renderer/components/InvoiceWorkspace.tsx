@@ -456,208 +456,222 @@ function InvoiceWorkspaceContent({
             </select>
           </label>
         </div>
-        <h3>Services</h3>
-        <div className="service-card-list">
-          {draft.lines.map((line, index) => {
-            const amount = calculateLineAmount(line.hours, line.rate);
-            const descriptionError = lineIssue(line.id, 'description');
-            const serviceDateError = lineIssue(line.id, 'serviceDate');
-            const amountError = lineAmountIssue(line.id);
-            const hoursFieldError = issueFor(`lines.${index}.hours`);
-            const rateFieldError = issueFor(`lines.${index}.rate`);
-            const hoursError = hoursFieldError ?? amountError;
-            const rateError = rateFieldError ?? amountError;
-            const rowErrorId = `line-${line.id}-amount-error`;
+        <section
+          className="invoice-services"
+          aria-labelledby="invoice-services-title"
+        >
+          <hr className="invoice-services-divider" />
+          <div className="invoice-services-heading">
+            <div>
+              <h3 id="invoice-services-title">Services</h3>
+              <p className="invoice-services-summary">
+                {draft.lines.length}{' '}
+                {draft.lines.length === 1 ? 'line' : 'lines'} ·{' '}
+                {total.valid
+                  ? `${formatCurrency(total.amount, draft.currency)} total`
+                  : `Total unavailable · ${draft.currency}`}
+              </p>
+            </div>
+            <div className="service-add-row">
+              <button
+                type="button"
+                className="secondary service-add-button"
+                onClick={onAddLine}
+              >
+                <span className="service-add-plus" aria-hidden="true">
+                  +
+                </span>
+                Add service
+              </button>
+            </div>
+          </div>
+          <div className="service-card-list">
+            {draft.lines.map((line, index) => {
+              const amount = calculateLineAmount(line.hours, line.rate);
+              const descriptionError = lineIssue(line.id, 'description');
+              const serviceDateError = lineIssue(line.id, 'serviceDate');
+              const amountError = lineAmountIssue(line.id);
+              const hoursFieldError = issueFor(`lines.${index}.hours`);
+              const rateFieldError = issueFor(`lines.${index}.rate`);
+              const hoursError = hoursFieldError ?? amountError;
+              const rateError = rateFieldError ?? amountError;
+              const rowErrorId = `line-${line.id}-amount-error`;
 
-            return (
-              <fieldset className="service-card" key={line.id}>
-                <legend>
-                  <span className="service-card-index" aria-hidden="true">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  Service {index + 1}
-                </legend>
-                <button
-                  type="button"
-                  className="danger service-remove-button"
-                  aria-label={`Remove service ${index + 1}`}
-                  onClick={() =>
-                    onChange({
-                      lines: draft.lines.filter((item) => item.id !== line.id),
-                    })
-                  }
-                >
-                  Remove
-                </button>
-                <div className="service-card-field service-description-field">
-                  <label htmlFor={`line-${line.id}-description`}>
-                    Description
-                  </label>
-                  <textarea
-                    id={`line-${line.id}-description`}
-                    className="service-description-input"
-                    rows={2}
-                    aria-invalid={Boolean(descriptionError)}
-                    aria-describedby={
-                      descriptionError
-                        ? `line-${line.id}-description-error`
-                        : undefined
-                    }
-                    value={line.description}
-                    onChange={(event) =>
+              return (
+                <fieldset className="service-card" key={line.id}>
+                  <legend>{String(index + 1).padStart(2, '0')}</legend>
+                  <button
+                    type="button"
+                    className="danger service-remove-button"
+                    aria-label={`Remove service ${index + 1}`}
+                    onClick={() =>
                       onChange({
-                        lines: draft.lines.map((item) =>
-                          item.id === line.id
-                            ? { ...item, description: event.target.value }
-                            : item,
+                        lines: draft.lines.filter(
+                          (item) => item.id !== line.id,
                         ),
                       })
                     }
-                  />
-                  {descriptionError && (
-                    <span
-                      id={`line-${line.id}-description-error`}
-                      className="field-error"
-                    >
-                      {descriptionError}
-                    </span>
-                  )}
-                </div>
-                <div className="service-card-fields">
-                  <div className="service-card-field">
-                    <label htmlFor={`line-${line.id}-service-date`}>
-                      Service date
+                  >
+                    Remove
+                  </button>
+                  <div className="service-card-field service-description-field">
+                    <label htmlFor={`line-${line.id}-description`}>
+                      Description
                     </label>
-                    <input
-                      id={`line-${line.id}-service-date`}
-                      type="date"
-                      value={line.serviceDate ?? draft.invoiceDate}
-                      aria-invalid={Boolean(serviceDateError)}
+                    <textarea
+                      id={`line-${line.id}-description`}
+                      className="service-description-input"
+                      rows={2}
+                      aria-invalid={Boolean(descriptionError)}
                       aria-describedby={
-                        serviceDateError
-                          ? `line-${line.id}-service-date-error`
+                        descriptionError
+                          ? `line-${line.id}-description-error`
                           : undefined
                       }
+                      value={line.description}
                       onChange={(event) =>
                         onChange({
                           lines: draft.lines.map((item) =>
                             item.id === line.id
-                              ? { ...item, serviceDate: event.target.value }
+                              ? { ...item, description: event.target.value }
                               : item,
                           ),
                         })
                       }
                     />
-                    {serviceDateError && (
+                    {descriptionError && (
                       <span
-                        id={`line-${line.id}-service-date-error`}
+                        id={`line-${line.id}-description-error`}
                         className="field-error"
                       >
-                        {serviceDateError}
+                        {descriptionError}
                       </span>
                     )}
                   </div>
-                  <div className="service-card-field">
-                    <label htmlFor={`line-${line.id}-hours`}>Hours</label>
-                    <input
-                      id={`line-${line.id}-hours`}
-                      aria-invalid={Boolean(hoursError)}
-                      aria-describedby={
-                        hoursFieldError
-                          ? `line-${line.id}-hours-error`
-                          : amountError
-                            ? rowErrorId
+                  <div className="service-card-fields">
+                    <div className="service-card-field">
+                      <label htmlFor={`line-${line.id}-service-date`}>
+                        Service date
+                      </label>
+                      <input
+                        id={`line-${line.id}-service-date`}
+                        type="date"
+                        value={line.serviceDate ?? draft.invoiceDate}
+                        aria-invalid={Boolean(serviceDateError)}
+                        aria-describedby={
+                          serviceDateError
+                            ? `line-${line.id}-service-date-error`
                             : undefined
-                      }
-                      inputMode="decimal"
-                      value={line.hours}
-                      onChange={(event) =>
-                        onChange({
-                          lines: draft.lines.map((item) =>
-                            item.id === line.id
-                              ? { ...item, hours: event.target.value }
-                              : item,
-                          ),
-                        })
-                      }
-                    />
-                    {hoursFieldError && (
-                      <span
-                        id={`line-${line.id}-hours-error`}
-                        className="field-error"
+                        }
+                        onChange={(event) =>
+                          onChange({
+                            lines: draft.lines.map((item) =>
+                              item.id === line.id
+                                ? { ...item, serviceDate: event.target.value }
+                                : item,
+                            ),
+                          })
+                        }
+                      />
+                      {serviceDateError && (
+                        <span
+                          id={`line-${line.id}-service-date-error`}
+                          className="field-error"
+                        >
+                          {serviceDateError}
+                        </span>
+                      )}
+                    </div>
+                    <div className="service-card-field">
+                      <label htmlFor={`line-${line.id}-hours`}>Hours</label>
+                      <input
+                        id={`line-${line.id}-hours`}
+                        aria-invalid={Boolean(hoursError)}
+                        aria-describedby={
+                          hoursFieldError
+                            ? `line-${line.id}-hours-error`
+                            : amountError
+                              ? rowErrorId
+                              : undefined
+                        }
+                        inputMode="decimal"
+                        value={line.hours}
+                        onChange={(event) =>
+                          onChange({
+                            lines: draft.lines.map((item) =>
+                              item.id === line.id
+                                ? { ...item, hours: event.target.value }
+                                : item,
+                            ),
+                          })
+                        }
+                      />
+                      {hoursFieldError && (
+                        <span
+                          id={`line-${line.id}-hours-error`}
+                          className="field-error"
+                        >
+                          {hoursFieldError}
+                        </span>
+                      )}
+                    </div>
+                    <div className="service-card-field">
+                      <label htmlFor={`line-${line.id}-rate`}>
+                        Rate ({draft.currency}/hour)
+                      </label>
+                      <input
+                        id={`line-${line.id}-rate`}
+                        aria-invalid={Boolean(rateError)}
+                        aria-describedby={
+                          rateFieldError
+                            ? `line-${line.id}-rate-error`
+                            : amountError
+                              ? rowErrorId
+                              : undefined
+                        }
+                        inputMode="decimal"
+                        value={line.rate}
+                        onChange={(event) =>
+                          onChange({
+                            lines: draft.lines.map((item) =>
+                              item.id === line.id
+                                ? { ...item, rate: event.target.value }
+                                : item,
+                            ),
+                          })
+                        }
+                      />
+                      {rateFieldError && (
+                        <span
+                          id={`line-${line.id}-rate-error`}
+                          className="field-error"
+                        >
+                          {rateFieldError}
+                        </span>
+                      )}
+                    </div>
+                    <div className="service-card-amount">
+                      <span>Amount</span>
+                      <output
+                        aria-label={`Amount for service ${index + 1}`}
+                        htmlFor={`line-${line.id}-hours line-${line.id}-rate`}
                       >
-                        {hoursFieldError}
-                      </span>
+                        {amount.valid
+                          ? formatCurrency(amount.amount, draft.currency)
+                          : '—'}
+                      </output>
+                    </div>
+                    {amountError && (
+                      <p id={rowErrorId} className="service-card-row-error">
+                        {amountError}
+                      </p>
                     )}
                   </div>
-                  <div className="service-card-field">
-                    <label htmlFor={`line-${line.id}-rate`}>
-                      Rate ({draft.currency}/hour)
-                    </label>
-                    <input
-                      id={`line-${line.id}-rate`}
-                      aria-invalid={Boolean(rateError)}
-                      aria-describedby={
-                        rateFieldError
-                          ? `line-${line.id}-rate-error`
-                          : amountError
-                            ? rowErrorId
-                            : undefined
-                      }
-                      inputMode="decimal"
-                      value={line.rate}
-                      onChange={(event) =>
-                        onChange({
-                          lines: draft.lines.map((item) =>
-                            item.id === line.id
-                              ? { ...item, rate: event.target.value }
-                              : item,
-                          ),
-                        })
-                      }
-                    />
-                    {rateFieldError && (
-                      <span
-                        id={`line-${line.id}-rate-error`}
-                        className="field-error"
-                      >
-                        {rateFieldError}
-                      </span>
-                    )}
-                  </div>
-                  <div className="service-card-amount">
-                    <span>Amount</span>
-                    <output
-                      aria-label={`Amount for service ${index + 1}`}
-                      htmlFor={`line-${line.id}-hours line-${line.id}-rate`}
-                    >
-                      {amount.valid
-                        ? formatCurrency(amount.amount, draft.currency)
-                        : '—'}
-                    </output>
-                  </div>
-                  {amountError && (
-                    <p id={rowErrorId} className="service-card-row-error">
-                      {amountError}
-                    </p>
-                  )}
-                </div>
-              </fieldset>
-            );
-          })}
-        </div>
-        <div className="service-add-row">
-          <button
-            type="button"
-            className="secondary service-add-button"
-            onClick={onAddLine}
-          >
-            <span className="service-add-plus" aria-hidden="true">
-              +
-            </span>
-            Add service
-          </button>
-        </div>
+                </fieldset>
+              );
+            })}
+          </div>
+        </section>
         <label className="field">
           Notes
           <textarea

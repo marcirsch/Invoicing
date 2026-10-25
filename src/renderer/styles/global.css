@@ -247,20 +247,15 @@ main:has(.invoice-workspace:not(.print-only)) {
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
+  box-shadow: 0 2px 8px rgb(20 35 55 / 10%);
 }
 .service-card legend {
   max-width: calc(100% - 5.5rem);
   padding: 0 0.35rem;
   color: var(--text);
-  font-size: 0.98rem;
+  font-size: 0.9rem;
   font-weight: 700;
-}
-.service-card-index {
-  margin-right: 0.3rem;
-  color: var(--muted);
-  font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
 }
 .service-remove-button {
   position: absolute;
@@ -459,6 +454,37 @@ td {
 }
 .invoice-editor h3 {
   margin: 1.4rem 0 0.7rem;
+}
+.invoice-editor .invoice-services {
+  margin-top: 1.5rem;
+}
+.invoice-services-divider {
+  height: 0;
+  margin: 0 0 1.15rem;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.invoice-services-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.invoice-services-heading h3 {
+  margin: 0;
+}
+.invoice-services-summary {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.87rem;
+  overflow-wrap: anywhere;
+}
+.invoice-services .service-card-list {
+  margin-top: 1rem;
+}
+.invoice-services .service-add-row {
+  flex: 0 0 auto;
+  margin: 0;
 }
 .invoice-editor textarea {
   min-height: 6rem;
@@ -986,6 +1012,13 @@ td {
   }
 }
 @media (max-width: 560px) {
+  .invoice-services-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .invoice-services .service-add-row {
+    margin-left: auto;
+  }
   .service-card-fields {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
   }
