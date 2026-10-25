@@ -101,7 +101,7 @@ The automated suite includes settings and draft persistence, customer validation
 
 ## On-Demand Reference Guides
 
-- Read [reference/components.md](reference/components.md) when building renderer components, invoice editor controls, accessible forms, themes, or preview-to-editor interactions.
+- Read [reference/components.md](reference/components.md) when building renderer components, shared page layout and navigation, invoice editor controls, accessible forms, themes, or preview-to-editor interactions.
 - Read [reference/electron.md](reference/electron.md) when working on Electron processes, preload/IPC, filesystem access, OS integration, appearance, or macOS/Windows packaging.
 - Read [reference/pdf-preview.md](reference/pdf-preview.md) when changing invoice HTML/CSS, live preview, pagination, PDF export/assembly, Swiss QR-bill generation, or PDF verification.
 - Read [reference/invoice-domain.md](reference/invoice-domain.md) when changing invoice/customer types, currency math or rounding, dates, numbering, issuance, snapshots, or QR payload mapping.

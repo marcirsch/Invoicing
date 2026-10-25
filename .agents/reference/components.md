@@ -1,6 +1,6 @@
 # Front-End Component Guidelines
 
-Framework-neutral guidance for the invoicing app's TypeScript and HTML/CSS renderer. The UI framework is not selected yet; adapt these rules to it without changing the product behavior in the PRD.
+Guidance for the invoicing app's React and HTML/CSS renderer. Follow these rules while preserving the product behavior in the PRD.
 
 ## Component design
 
@@ -10,6 +10,13 @@ Framework-neutral guidance for the invoicing app's TypeScript and HTML/CSS rende
 - Pass data and explicit callbacks across component boundaries. Avoid hidden global state and components that reach into Electron APIs.
 - Give each line item a stable ID. Do not use its changing array index as identity for a row, preview target, or input ref.
 - Use shared CSS tokens and control styles to keep the editor, settings, and customer screens consistent.
+
+## Shared application layout
+
+- Keep the header contents and every tab's page content aligned to the same centered 1120px maximum-width container, with matching responsive side gutters. The header background may span the full window.
+- Reserve vertical scrollbar space consistently so switching between tabs with different content heights does not shift the header or page horizontally.
+- Keep navigation controls in a stable position across tabs. At narrow window sizes, reflow the header controls and page content without clipping or introducing horizontal page scrolling.
+- Keep invoice paper and print-only output independent of application chrome sizing and scrolling rules.
 
 ## Forms and invoice tables
 
@@ -35,5 +42,5 @@ Framework-neutral guidance for the invoicing app's TypeScript and HTML/CSS rende
 
 ## Validation
 
-When UI testing tools exist, cover keyboard-only navigation, label/error associations, focus after preview activation, mapping after rows are inserted or removed, theme changes, long descriptions, window resizing, and text scaling.
+When UI testing tools exist, cover keyboard-only navigation, label/error associations, focus after preview activation, mapping after rows are inserted or removed, theme changes, long descriptions, window resizing, tab switching between pages with different scroll heights, consistent header/page alignment, and text scaling.
 

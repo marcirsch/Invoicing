@@ -2,6 +2,9 @@
 * {
   box-sizing: border-box;
 }
+html {
+  scrollbar-gutter: stable;
+}
 body {
   margin: 0;
   min-width: 320px;
@@ -49,13 +52,21 @@ textarea:focus-visible {
   color: var(--danger);
 }
 .app-header {
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.app-header-inner,
+main {
+  width: min(calc(100% - 2rem), 1120px);
+  margin-right: auto;
+  margin-left: auto;
+}
+.app-header-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.1rem max(1.25rem, calc((100vw - 1120px) / 2));
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
 }
 .app-header h1 {
   margin: 0;
@@ -84,8 +95,8 @@ textarea:focus-visible {
   background: var(--surface-subtle);
 }
 main {
-  width: min(100% - 2rem, 1120px);
-  margin: 1.5rem auto 4rem;
+  margin-top: 1.5rem;
+  margin-bottom: 4rem;
 }
 main:has(.invoice-workspace:not(.print-only)) {
   margin-bottom: 1rem;
@@ -983,15 +994,12 @@ td {
   .invoice-workspace {
     grid-template-columns: 1fr;
   }
-  .app-header,
+  .app-header-inner,
   .section-heading,
   .error-banner,
   .path-setting {
     align-items: stretch;
     flex-direction: column;
-  }
-  .app-header {
-    padding: 1rem;
   }
   .app-header nav {
     display: grid;

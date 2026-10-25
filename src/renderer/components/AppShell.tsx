@@ -131,125 +131,127 @@ export function AppShell({
   return (
     <>
       <header className="app-header">
-        <div>
-          <p className="eyebrow">LOCAL INVOICING</p>
-          <h1>Invoicing</h1>
-        </div>
-        <nav aria-label="Main navigation">
-          <button
-            type="button"
-            className={
-              active === 'archive' ? 'nav-button active' : 'nav-button'
-            }
-            aria-current={active === 'archive' ? 'page' : undefined}
-            onClick={() => onNavigate('archive')}
-          >
-            Archive
-          </button>
-          <button
-            type="button"
-            className={
-              active === 'invoice' ? 'nav-button active' : 'nav-button'
-            }
-            aria-current={active === 'invoice' ? 'page' : undefined}
-            onClick={() => onNavigate('invoice')}
-          >
-            Invoice
-          </button>
-          <button
-            type="button"
-            className={
-              active === 'customers' ? 'nav-button active' : 'nav-button'
-            }
-            aria-current={active === 'customers' ? 'page' : undefined}
-            onClick={() => onNavigate('customers')}
-          >
-            Customers
-          </button>
-          <button
-            type="button"
-            className={
-              active === 'settings' ? 'nav-button active' : 'nav-button'
-            }
-            aria-current={active === 'settings' ? 'page' : undefined}
-            onClick={() => onNavigate('settings')}
-          >
-            Settings
-          </button>
-        </nav>
-        <div
-          className="header-appearance"
-          ref={appearanceControlRef}
-          onBlur={(event) => {
-            if (
-              !event.currentTarget.contains(
-                event.relatedTarget as Node | null,
-              ) ||
-              event.relatedTarget === appearanceTriggerRef.current
-            )
-              closeAppearanceMenu();
-          }}
-        >
-          <button
-            ref={appearanceTriggerRef}
-            type="button"
-            className="appearance-trigger"
-            aria-label={`Appearance: ${appearanceOptions[selectedAppearanceIndex].label}`}
-            aria-haspopup="menu"
-            aria-expanded={appearanceMenuOpen}
-            aria-controls={appearanceMenuOpen ? 'appearance-menu' : undefined}
-            data-tooltip={`Appearance: ${appearanceOptions[selectedAppearanceIndex].label}`}
-            onClick={() => setAppearanceMenuOpen((open) => !open)}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                event.preventDefault();
-                setAppearanceMenuOpen(true);
+        <div className="app-header-inner">
+          <div>
+            <p className="eyebrow">LOCAL INVOICING</p>
+            <h1>Invoicing</h1>
+          </div>
+          <nav aria-label="Main navigation">
+            <button
+              type="button"
+              className={
+                active === 'archive' ? 'nav-button active' : 'nav-button'
               }
+              aria-current={active === 'archive' ? 'page' : undefined}
+              onClick={() => onNavigate('archive')}
+            >
+              Archive
+            </button>
+            <button
+              type="button"
+              className={
+                active === 'invoice' ? 'nav-button active' : 'nav-button'
+              }
+              aria-current={active === 'invoice' ? 'page' : undefined}
+              onClick={() => onNavigate('invoice')}
+            >
+              Invoice
+            </button>
+            <button
+              type="button"
+              className={
+                active === 'customers' ? 'nav-button active' : 'nav-button'
+              }
+              aria-current={active === 'customers' ? 'page' : undefined}
+              onClick={() => onNavigate('customers')}
+            >
+              Customers
+            </button>
+            <button
+              type="button"
+              className={
+                active === 'settings' ? 'nav-button active' : 'nav-button'
+              }
+              aria-current={active === 'settings' ? 'page' : undefined}
+              onClick={() => onNavigate('settings')}
+            >
+              Settings
+            </button>
+          </nav>
+          <div
+            className="header-appearance"
+            ref={appearanceControlRef}
+            onBlur={(event) => {
+              if (
+                !event.currentTarget.contains(
+                  event.relatedTarget as Node | null,
+                ) ||
+                event.relatedTarget === appearanceTriggerRef.current
+              )
+                closeAppearanceMenu();
             }}
           >
-            <AppearanceIcon name={appearance} />
-            <span className="appearance-caret" aria-hidden="true">
-              <AppearanceIcon name="chevron" />
-            </span>
-          </button>
-          {appearanceMenuOpen && (
-            <div
-              id="appearance-menu"
-              className="appearance-menu"
-              role="menu"
-              aria-label="Appearance mode"
+            <button
+              ref={appearanceTriggerRef}
+              type="button"
+              className="appearance-trigger"
+              aria-label={`Appearance: ${appearanceOptions[selectedAppearanceIndex].label}`}
+              aria-haspopup="menu"
+              aria-expanded={appearanceMenuOpen}
+              aria-controls={appearanceMenuOpen ? 'appearance-menu' : undefined}
+              data-tooltip={`Appearance: ${appearanceOptions[selectedAppearanceIndex].label}`}
+              onClick={() => setAppearanceMenuOpen((open) => !open)}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  setAppearanceMenuOpen(true);
+                }
+              }}
             >
-              {appearanceOptions.map((option, index) => (
-                <button
-                  key={option.value}
-                  ref={(element) => {
-                    appearanceOptionRefs.current[index] = element;
-                  }}
-                  type="button"
-                  className="appearance-option"
-                  role="menuitemradio"
-                  aria-checked={appearance === option.value}
-                  aria-label={option.label}
-                  data-tooltip={option.label}
-                  tabIndex={selectedAppearanceIndex === index ? 0 : -1}
-                  onClick={() => {
-                    onAppearanceChange(option.value);
-                    closeAppearanceMenu(true);
-                  }}
-                  onKeyDown={(event) =>
-                    handleAppearanceOptionKeyDown(event, index)
-                  }
-                >
-                  <AppearanceIcon name={option.value} />
-                  {appearance === option.value && (
-                    <span className="appearance-option-check">
-                      <AppearanceIcon name="check" />
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
+              <AppearanceIcon name={appearance} />
+              <span className="appearance-caret" aria-hidden="true">
+                <AppearanceIcon name="chevron" />
+              </span>
+            </button>
+            {appearanceMenuOpen && (
+              <div
+                id="appearance-menu"
+                className="appearance-menu"
+                role="menu"
+                aria-label="Appearance mode"
+              >
+                {appearanceOptions.map((option, index) => (
+                  <button
+                    key={option.value}
+                    ref={(element) => {
+                      appearanceOptionRefs.current[index] = element;
+                    }}
+                    type="button"
+                    className="appearance-option"
+                    role="menuitemradio"
+                    aria-checked={appearance === option.value}
+                    aria-label={option.label}
+                    data-tooltip={option.label}
+                    tabIndex={selectedAppearanceIndex === index ? 0 : -1}
+                    onClick={() => {
+                      onAppearanceChange(option.value);
+                      closeAppearanceMenu(true);
+                    }}
+                    onKeyDown={(event) =>
+                      handleAppearanceOptionKeyDown(event, index)
+                    }
+                  >
+                    <AppearanceIcon name={option.value} />
+                    {appearance === option.value && (
+                      <span className="appearance-option-check">
+                        <AppearanceIcon name="check" />
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </header>
       <main>{children}</main>
