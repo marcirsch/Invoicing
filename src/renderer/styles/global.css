@@ -1,9 +1,17 @@
 @import './tokens.css';
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
 }
 html {
   scrollbar-gutter: stable;
+}
+@media (forced-colors: active) {
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
 }
 body {
   margin: 0;
@@ -1200,7 +1208,6 @@ td {
   padding: 0.1rem 0.25rem 0.55rem;
   list-style: none;
   overscroll-behavior-inline: contain;
-  scrollbar-width: thin;
 }
 .archive-rows:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);

@@ -46,6 +46,7 @@ Current scripts: `npm run dev`, `npm run build`, `npm run smoke`, `npm run packa
 - Keep draft dates as ISO date-only strings. Round each valid line to cents half-up before summing; drafts do not reserve invoice numbers.
 - Keep the editor as the place where values change. Clicking an editable preview field should focus its corresponding editor control; calculated totals and the generated QR graphic are display-only.
 - Keep the invoice preview sheet and exported PDF styled by the selected invoice template, independent of the app's System/Light/Dark appearance.
+- Apply thin, theme-aware scrollbar styling app-wide through the renderer's global stylesheet, while preserving native overlay auto-hide behavior. Avoid fixed-size `::-webkit-scrollbar` styling that can force classic, always-visible scrollbars; restore native scrollbar colors and sizing in forced-colors mode.
 - Assign an invoice number only when generating an invoice. Preserve issued snapshots and PDFs; corrections use a replacement invoice with a new number.
 - Validate required invoice and QR-bill data before consuming a number or writing an issued record.
 - Support German invoices and CHF/EUR in the initial scope. Do not add VAT calculations unless the product requirements are updated.
