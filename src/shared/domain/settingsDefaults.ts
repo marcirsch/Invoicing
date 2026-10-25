@@ -25,4 +25,10 @@ export const defaultSettings: Settings = {
   nextSequence: 1,
   appearance: 'system',
   invoiceFooter: '',
+  serviceTemplate: {
+    enabled: false,
+    description: '',
+    hours: '',
+    rate: '',
+  },
 };

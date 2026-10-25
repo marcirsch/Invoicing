@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Customer } from '../../shared/domain/customer';
-import type {
-  InvoiceDraft,
-  InvoiceLineItem,
-} from '../../shared/domain/invoice';
+import type { InvoiceDraft } from '../../shared/domain/invoice';
 import type { Settings } from '../../shared/domain/settings';
-import { addCalendarDays } from '../../shared/invoice/dates';
+import { addCalendarDays, localDateToIso } from '../../shared/invoice/dates';
 import { isIsoDate } from '../../shared/invoice/dates';
 import { createInvoiceNumberProposal } from '../../shared/invoice/numbering';
+import { createServiceLine } from '../invoice/serviceLineActions';
 
 function createDraft(settings: Settings, customers: Customer[]): InvoiceDraft {
-  const today = new Date();
-  const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const date = localDateToIso();
   const customer = customers[0] ?? null;
   return {
     id: crypto.randomUUID(),
@@ -154,13 +151,13 @@ export function useInvoiceDraft(
   }
   function addLine() {
     const previous = draft?.lines.at(-1);
-    const line: InvoiceLineItem = {
-      id: crypto.randomUUID(),
-      description: previous?.description ?? '',
-      hours: previous?.hours ?? '',
-      rate: previous?.rate ?? '',
-      serviceDate: previous?.serviceDate ?? draft?.invoiceDate ?? '',
-    };
+    const line = createServiceLine(
+      crypto.randomUUID(),
+      settings.serviceTemplate.enabled ? settings.serviceTemplate : null,
+      previous,
+      draft?.invoiceDate ?? '',
+      localDateToIso(),
+    );
     update({ lines: [...(draft?.lines ?? []), line] });
   }
   function rotateDraft(nextSettings = settings) {

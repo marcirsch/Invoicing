@@ -32,6 +32,14 @@ export const settingsBaseSchema = z.object({
   nextSequence: z.number().int().nonnegative(),
   appearance: z.enum(['system', 'light', 'dark']),
   invoiceFooter: z.string().max(2000).default(''),
+  serviceTemplate: z
+    .object({
+      enabled: z.boolean().default(false),
+      description: z.string().max(4000).default(''),
+      hours: z.string().max(24).default(''),
+      rate: z.string().max(24).default(''),
+    })
+    .default({ enabled: false, description: '', hours: '', rate: '' }),
 });
 export const settingsSchema = settingsBaseSchema.superRefine(
   (settings, context) => {

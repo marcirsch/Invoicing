@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { InvoiceLineItem } from '../../src/shared/domain/invoice';
 import {
+  createServiceLine,
   duplicateServiceLine,
   moveServiceLine,
 } from '../../src/renderer/invoice/serviceLineActions';
@@ -27,6 +28,63 @@ const lines: InvoiceLineItem[] = [
     rate: '180',
   },
 ];
+
+describe('createServiceLine', () => {
+  const template = {
+    enabled: true,
+    description: 'Consulting',
+    hours: '1.5',
+    rate: '180.00',
+  };
+
+  it('uses template values, a fresh ID, and the supplied current date', () => {
+    const original = { ...lines[0]! };
+
+    const created = createServiceLine(
+      'new-row',
+      template,
+      lines[0],
+      '2026-10-01',
+      '2026-10-25',
+    );
+
+    expect(created).toEqual({
+      id: 'new-row',
+      description: 'Consulting',
+      hours: '1.5',
+      rate: '180.00',
+      serviceDate: '2026-10-25',
+    });
+    expect(created.id).not.toBe(lines[0]?.id);
+    expect(lines[0]).toEqual(original);
+    template.description = 'Changed later';
+    expect(created.description).toBe('Consulting');
+  });
+
+  it('preserves previous-row values when the template is disabled', () => {
+    expect(
+      createServiceLine('new-row', null, lines[0], '2026-10-25', '2026-10-25'),
+    ).toEqual({
+      id: 'new-row',
+      description: 'Consulting',
+      hours: '4.5',
+      rate: '180.00',
+      serviceDate: '2026-10-02',
+    });
+  });
+
+  it('starts with blank values and the invoice date when there is no previous row', () => {
+    expect(
+      createServiceLine('new-row', null, undefined, '2026-10-25', '2026-10-25'),
+    ).toEqual({
+      id: 'new-row',
+      description: '',
+      hours: '',
+      rate: '',
+      serviceDate: '2026-10-25',
+    });
+  });
+});
 
 describe('duplicateServiceLine', () => {
   it('copies every service value with a new ID immediately after its source', () => {

@@ -291,7 +291,8 @@ main:has(.invoice-workspace:not(.print-only)) {
   display: grid;
   gap: 0.8rem;
 }
-.invoice-editor .service-card {
+.invoice-editor .service-card,
+.settings-service-template .service-card {
   position: relative;
   min-width: 0;
   margin: 0;
@@ -422,6 +423,76 @@ main:has(.invoice-workspace:not(.print-only)) {
 .invoice-editor textarea.service-description-input {
   min-height: 3.2rem;
   resize: vertical;
+}
+.settings-service-template textarea.service-description-input {
+  min-height: 3.2rem;
+  resize: vertical;
+}
+.settings-service-template .service-template-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.9rem;
+  font-weight: 620;
+}
+.settings-service-template .service-template-toggle input {
+  position: relative;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+.settings-service-template .service-template-toggle input::before {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--muted);
+  content: '';
+  transition:
+    transform 140ms ease,
+    background-color 140ms ease;
+}
+.settings-service-template .service-template-toggle input:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.settings-service-template .service-template-toggle input:checked::before {
+  transform: translateX(16px);
+  background: var(--accent-contrast);
+}
+.settings-service-template .service-template-toggle input:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-service-template .service-template-toggle input,
+  .settings-service-template .service-template-toggle input::before {
+    transition: none;
+  }
+}
+.service-template-help {
+  margin: 0.45rem 0 0.9rem;
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+.settings-service-template .service-card-field input:disabled {
+  background: var(--surface-subtle);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.settings-service-template .service-template-card {
+  width: min(100%, 46vw);
 }
 .service-card-fields {
   display: grid;
@@ -1173,6 +1244,9 @@ td {
   }
 }
 @media (max-width: 900px) {
+  .settings-service-template .service-template-card {
+    width: 100%;
+  }
   .invoice-workspace {
     grid-template-columns: 1fr;
     height: auto;

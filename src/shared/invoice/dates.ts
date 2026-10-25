@@ -1,4 +1,8 @@
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+export function localDateToIso(value: Date = new Date()): string {
+  return `${value.getFullYear().toString().padStart(4, '0')}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+}
+
 export function isIsoDate(value: string): boolean {
   const match = DATE_ONLY.exec(value);
   if (!match) return false;

@@ -30,6 +30,12 @@ describe('settings validation', () => {
       logoDataUrl: null,
     });
     expect(result.invoiceFooter).toBe('');
+    expect(result.serviceTemplate).toEqual({
+      enabled: false,
+      description: '',
+      hours: '',
+      rate: '',
+    });
   });
   it('accepts blank optional email and both supported currencies', () => {
     expect(
@@ -121,11 +127,53 @@ describe('settings validation', () => {
     delete (legacy.company as Record<string, unknown>).bankName;
     delete (legacy.company as Record<string, unknown>).logoDataUrl;
     delete legacy.invoiceFooter;
+    delete legacy.serviceTemplate;
     const parsed = settingsBaseSchema.parse(legacy);
     expect(parsed.csvPath).toBe(complete.csvPath);
     expect(parsed.company.website).toBe('');
     expect(parsed.company.logoDataUrl).toBeNull();
     expect(parsed.invoiceFooter).toBe('');
+    expect(parsed.serviceTemplate).toEqual({
+      enabled: false,
+      description: '',
+      hours: '',
+      rate: '',
+    });
+  });
+  it('validates optional service template fields and their persisted limits', () => {
+    const serviceTemplate = {
+      enabled: true,
+      description: 'Consulting services',
+      hours: '1.5',
+      rate: '180.00',
+    };
+    expect(
+      settingsSchema.safeParse({ ...complete, serviceTemplate }).success,
+    ).toBe(true);
+    expect(
+      settingsSchema.safeParse({
+        ...complete,
+        serviceTemplate: { ...serviceTemplate, enabled: 'yes' },
+      }).success,
+    ).toBe(false);
+    expect(
+      settingsSchema.safeParse({
+        ...complete,
+        serviceTemplate: { ...serviceTemplate, description: 'x'.repeat(4001) },
+      }).success,
+    ).toBe(false);
+    expect(
+      settingsSchema.safeParse({
+        ...complete,
+        serviceTemplate: { ...serviceTemplate, hours: '1'.repeat(25) },
+      }).success,
+    ).toBe(false);
+    expect(
+      settingsSchema.safeParse({
+        ...complete,
+        serviceTemplate: { ...serviceTemplate, rate: '1'.repeat(25) },
+      }).success,
+    ).toBe(false);
   });
   it('rejects unsupported and malformed logo data', () => {
     for (const logoDataUrl of [

@@ -2,6 +2,11 @@ import { useMemo } from 'react';
 import type { Settings } from '../../shared/domain/settings';
 import { createInvoiceNumberProposal } from '../../shared/invoice/numbering';
 import { settingsSchema } from '../../shared/validation/settingsValidation';
+import {
+  calculateLineAmount,
+  formatCurrency,
+} from '../../shared/invoice/money';
+import { localDateToIso } from '../../shared/invoice/dates';
 
 interface Props {
   settings: Settings;
@@ -102,6 +107,10 @@ export function SettingsForm({
         address: { ...settings.company.address, [key]: value },
       },
     });
+  const templateAmount = calculateLineAmount(
+    settings.serviceTemplate.hours,
+    settings.serviceTemplate.rate,
+  );
   return (
     <form
       className="panel"
@@ -244,6 +253,118 @@ export function SettingsForm({
             }
           />
         </label>
+      </fieldset>
+      <fieldset
+        className="settings-service-template"
+        disabled={loading || saving}
+      >
+        <legend>Service Template</legend>
+        <label
+          className="service-template-toggle"
+          htmlFor="service-template-enabled"
+        >
+          <input
+            id="service-template-enabled"
+            type="checkbox"
+            role="switch"
+            checked={settings.serviceTemplate.enabled}
+            onChange={(event) =>
+              onChange({
+                ...settings,
+                serviceTemplate: {
+                  ...settings.serviceTemplate,
+                  enabled: event.target.checked,
+                },
+              })
+            }
+          />
+          Use this template when adding a service
+        </label>
+        <p className="service-template-help">
+          New invoice services use these values while the template is enabled.
+        </p>
+        <div className="service-card service-template-card">
+          <div className="service-card-header">
+            <span className="service-card-title">Service Template</span>
+          </div>
+          <div className="service-card-field service-description-field">
+            <label htmlFor="service-template-description">Description</label>
+            <textarea
+              id="service-template-description"
+              className="service-description-input"
+              rows={2}
+              maxLength={4000}
+              value={settings.serviceTemplate.description}
+              onChange={(event) =>
+                onChange({
+                  ...settings,
+                  serviceTemplate: {
+                    ...settings.serviceTemplate,
+                    description: event.target.value,
+                  },
+                })
+              }
+            />
+          </div>
+          <div className="service-card-fields">
+            <div className="service-card-field">
+              <label htmlFor="service-template-date">Service date</label>
+              <input
+                id="service-template-date"
+                type="date"
+                value={localDateToIso()}
+                disabled
+                readOnly
+              />
+            </div>
+            <div className="service-card-field">
+              <label htmlFor="service-template-hours">Hours</label>
+              <input
+                id="service-template-hours"
+                inputMode="decimal"
+                maxLength={24}
+                value={settings.serviceTemplate.hours}
+                onChange={(event) =>
+                  onChange({
+                    ...settings,
+                    serviceTemplate: {
+                      ...settings.serviceTemplate,
+                      hours: event.target.value,
+                    },
+                  })
+                }
+              />
+            </div>
+            <div className="service-card-field">
+              <label htmlFor="service-template-rate">
+                Rate ({settings.currency}/hour)
+              </label>
+              <input
+                id="service-template-rate"
+                inputMode="decimal"
+                maxLength={24}
+                value={settings.serviceTemplate.rate}
+                onChange={(event) =>
+                  onChange({
+                    ...settings,
+                    serviceTemplate: {
+                      ...settings.serviceTemplate,
+                      rate: event.target.value,
+                    },
+                  })
+                }
+              />
+            </div>
+            <div className="service-card-amount">
+              <span>Amount</span>
+              <output aria-label="Service template amount">
+                {templateAmount.valid
+                  ? formatCurrency(templateAmount.amount, settings.currency)
+                  : '—'}
+              </output>
+            </div>
+          </div>
+        </div>
       </fieldset>
       <fieldset disabled={loading || saving}>
         <legend>Invoice number</legend>

@@ -1,6 +1,33 @@
 import type { InvoiceLineItem } from '../../shared/domain/invoice';
+import type { ServiceTemplate } from '../../shared/domain/settings';
 
 export type ServiceLineDropPosition = 'before' | 'after';
+
+/** Creates a fresh invoice service from the enabled template or prior row. */
+export function createServiceLine(
+  id: string,
+  template: ServiceTemplate | null,
+  previous: InvoiceLineItem | undefined,
+  invoiceDate: string,
+  today: string,
+): InvoiceLineItem {
+  if (template)
+    return {
+      id,
+      description: template.description,
+      hours: template.hours,
+      rate: template.rate,
+      serviceDate: today,
+    };
+
+  return {
+    id,
+    description: previous?.description ?? '',
+    hours: previous?.hours ?? '',
+    rate: previous?.rate ?? '',
+    serviceDate: previous?.serviceDate ?? invoiceDate,
+  };
+}
 
 /** Returns a copied service immediately after its source, with a new ID. */
 export function duplicateServiceLine(
