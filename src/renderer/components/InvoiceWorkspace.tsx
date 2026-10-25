@@ -16,11 +16,55 @@ import {
   formatCurrency,
 } from '../../shared/invoice/money';
 import {
+  duplicateServiceLine,
+  moveServiceLine,
+  type ServiceLineDropPosition,
+} from '../invoice/serviceLineActions';
+import {
   validateIssueDraft,
   type IssueIssue,
 } from '../../shared/invoice/issueValidation';
 import { createInvoiceNumberProposal } from '../../shared/invoice/numbering';
 import type { Settings } from '../../shared/domain/settings';
+
+function ServiceCardIcon({
+  name,
+}: {
+  name: 'duplicate' | 'trash' | 'grip';
+}): JSX.Element {
+  const common = {
+    'aria-hidden': true as const,
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    strokeWidth: 2,
+    viewBox: '0 0 24 24',
+    focusable: false,
+  };
+
+  if (name === 'duplicate')
+    return (
+      <svg {...common}>
+        <rect x="8" y="8" width="13" height="13" rx="2" />
+        <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+      </svg>
+    );
+  if (name === 'trash')
+    return (
+      <svg {...common}>
+        <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 5v5m4-5v5" />
+      </svg>
+    );
+  return (
+    <svg {...common}>
+      <path
+        d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"
+        strokeWidth="3"
+      />
+    </svg>
+  );
+}
 
 interface InvoiceWorkspaceProps {
   draft: InvoiceDraft | null;
@@ -67,6 +111,15 @@ function InvoiceWorkspaceContent({
   draft: InvoiceDraft;
 }): JSX.Element {
   const total = calculateInvoiceTotal(draft.lines);
+  const serviceListRef = useRef<HTMLDivElement>(null);
+  const draggedServiceId = useRef<string | null>(null);
+  const previousServicePositions = useRef<Map<string, number> | null>(null);
+  const shouldAnimateServiceReorder = useRef(false);
+  const [activeServiceId, setActiveServiceId] = useState<string | null>(null);
+  const [serviceDropTarget, setServiceDropTarget] = useState<{
+    id: string;
+    position: ServiceLineDropPosition;
+  } | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const previewViewportRef = useRef<HTMLDivElement>(null);
   const [previewScale, setPreviewScale] = useState(1);
@@ -119,6 +172,65 @@ function InvoiceWorkspaceContent({
     const index = draft.lines.findIndex((line) => line.id === lineId);
     return issueFor(`lines.${index}`);
   };
+
+  function commitServiceReorder(
+    targetId: string,
+    position: ServiceLineDropPosition,
+  ) {
+    const sourceId = draggedServiceId.current;
+    if (!sourceId) return;
+
+    const reordered = moveServiceLine(
+      draft.lines,
+      sourceId,
+      targetId,
+      position,
+    );
+    if (reordered === draft.lines) return;
+
+    const positions = new Map<string, number>();
+    serviceListRef.current
+      ?.querySelectorAll<HTMLElement>('[data-service-line-id]')
+      .forEach((card) => {
+        const id = card.dataset.serviceLineId;
+        if (id) positions.set(id, card.getBoundingClientRect().top);
+      });
+    previousServicePositions.current = positions;
+    shouldAnimateServiceReorder.current = true;
+    onChange({ lines: reordered });
+  }
+
+  useLayoutEffect(() => {
+    if (!shouldAnimateServiceReorder.current) return;
+
+    const previousPositions = previousServicePositions.current;
+    const cards = Array.from(
+      serviceListRef.current?.querySelectorAll<HTMLElement>(
+        '[data-service-line-id]',
+      ) ?? [],
+    );
+    const movedCards: HTMLElement[] = [];
+    cards.forEach((card) => {
+      const id = card.dataset.serviceLineId;
+      const previousTop = id ? previousPositions?.get(id) : undefined;
+      if (previousTop === undefined) return;
+      const offset = previousTop - card.getBoundingClientRect().top;
+      if (!offset) return;
+      card.style.transition = 'none';
+      card.style.transform = `translateY(${offset}px)`;
+      movedCards.push(card);
+    });
+
+    shouldAnimateServiceReorder.current = false;
+    previousServicePositions.current = null;
+    const animationFrame = window.requestAnimationFrame(() => {
+      movedCards.forEach((card) => {
+        card.style.transition = '';
+        card.style.transform = '';
+      });
+    });
+    return () => window.cancelAnimationFrame(animationFrame);
+  }, [draft.lines]);
   useLayoutEffect(() => {
     if (printOnly) return;
     const viewport = previewViewportRef.current;
@@ -485,7 +597,7 @@ function InvoiceWorkspaceContent({
               </button>
             </div>
           </div>
-          <div className="service-card-list">
+          <div className="service-card-list" ref={serviceListRef}>
             {draft.lines.map((line, index) => {
               const amount = calculateLineAmount(line.hours, line.rate);
               const descriptionError = lineIssue(line.id, 'description');
@@ -496,24 +608,126 @@ function InvoiceWorkspaceContent({
               const hoursError = hoursFieldError ?? amountError;
               const rateError = rateFieldError ?? amountError;
               const rowErrorId = `line-${line.id}-amount-error`;
+              const dropPosition =
+                serviceDropTarget?.id === line.id
+                  ? serviceDropTarget.position
+                  : null;
+
+              function dropPositionAt(
+                clientY: number,
+                card: HTMLElement,
+              ): ServiceLineDropPosition {
+                const rect = card.getBoundingClientRect();
+                return clientY >= rect.top + rect.height / 2
+                  ? 'after'
+                  : 'before';
+              }
 
               return (
-                <fieldset className="service-card" key={line.id}>
-                  <legend>{String(index + 1).padStart(2, '0')}</legend>
-                  <button
-                    type="button"
-                    className="danger service-remove-button"
-                    aria-label={`Remove service ${index + 1}`}
-                    onClick={() =>
-                      onChange({
-                        lines: draft.lines.filter(
-                          (item) => item.id !== line.id,
-                        ),
-                      })
-                    }
-                  >
-                    Remove
-                  </button>
+                <div
+                  className={[
+                    'service-card',
+                    activeServiceId === line.id ? 'is-dragging' : '',
+                    dropPosition === 'before' ? 'drop-before' : '',
+                    dropPosition === 'after' ? 'drop-after' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  data-service-line-id={line.id}
+                  key={line.id}
+                  role="group"
+                  aria-labelledby={`service-line-${line.id}-title`}
+                  onDragOver={(event) => {
+                    const sourceId = draggedServiceId.current;
+                    if (!sourceId || sourceId === line.id) return;
+
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = 'move';
+                    const position = dropPositionAt(
+                      event.clientY,
+                      event.currentTarget,
+                    );
+                    setServiceDropTarget((current) =>
+                      current?.id === line.id && current.position === position
+                        ? current
+                        : { id: line.id, position },
+                    );
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    if (draggedServiceId.current)
+                      commitServiceReorder(
+                        line.id,
+                        dropPositionAt(event.clientY, event.currentTarget),
+                      );
+                    setServiceDropTarget(null);
+                  }}
+                >
+                  <div className="service-card-header">
+                    <div className="service-card-leading">
+                      <button
+                        type="button"
+                        className="service-card-drag-handle"
+                        aria-label={`Drag to reorder service ${index + 1}`}
+                        draggable
+                        onDragStart={(event) => {
+                          draggedServiceId.current = line.id;
+                          setActiveServiceId(line.id);
+                          event.dataTransfer.effectAllowed = 'move';
+                          event.dataTransfer.setData('text/plain', line.id);
+                          const card =
+                            event.currentTarget.closest('.service-card');
+                          if (card)
+                            event.dataTransfer.setDragImage(card, 28, 18);
+                        }}
+                        onDragEnd={() => {
+                          draggedServiceId.current = null;
+                          setActiveServiceId(null);
+                          setServiceDropTarget(null);
+                        }}
+                      >
+                        <ServiceCardIcon name="grip" />
+                      </button>
+                      <span
+                        className="service-card-title"
+                        id={`service-line-${line.id}-title`}
+                      >
+                        Service {String(index + 1).padStart(2, '0')}
+                      </span>
+                    </div>
+                    <div className="service-card-actions">
+                      <button
+                        type="button"
+                        className="secondary service-card-action service-duplicate-button"
+                        aria-label={`Duplicate service ${index + 1}`}
+                        onClick={() => {
+                          const duplicated = duplicateServiceLine(
+                            draft.lines,
+                            line.id,
+                            crypto.randomUUID(),
+                          );
+                          if (duplicated !== draft.lines)
+                            onChange({ lines: duplicated });
+                        }}
+                      >
+                        <ServiceCardIcon name="duplicate" />
+                      </button>
+                      <button
+                        type="button"
+                        className="danger service-card-action service-remove-button"
+                        aria-label={`Remove service ${index + 1}`}
+                        onClick={() =>
+                          onChange({
+                            lines: draft.lines.filter(
+                              (item) => item.id !== line.id,
+                            ),
+                          })
+                        }
+                      >
+                        <ServiceCardIcon name="trash" />
+                      </button>
+                    </div>
+                  </div>
                   <div className="service-card-field service-description-field">
                     <label htmlFor={`line-${line.id}-description`}>
                       Description
@@ -667,7 +881,7 @@ function InvoiceWorkspaceContent({
                       </p>
                     )}
                   </div>
-                </fieldset>
+                </div>
               );
             })}
           </div>

@@ -300,23 +300,94 @@ main:has(.invoice-workspace:not(.print-only)) {
   border-radius: 10px;
   background: var(--surface);
   box-shadow: 0 2px 8px rgb(20 35 55 / 10%);
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.75, 0.25, 1),
+    box-shadow 180ms ease,
+    border-color 140ms ease,
+    opacity 140ms ease;
 }
-.service-card legend {
-  max-width: calc(100% - 5.5rem);
-  padding: 0 0.35rem;
+.service-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+.service-card-leading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.45rem;
+}
+.service-card-title {
+  min-width: 0;
   color: var(--text);
   font-size: 0.9rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.service-remove-button {
+.service-card-drag-handle {
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  place-items: center;
+  padding: 0.35rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: grab;
+}
+.service-card-drag-handle:active {
+  cursor: grabbing;
+}
+.service-card-drag-handle:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--surface-subtle);
+  color: var(--text);
+  filter: none;
+}
+.service-card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.2rem;
+}
+.service-card-action {
+  display: inline-grid;
+  width: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  place-items: center;
+  padding: 0.35rem;
+}
+.service-card-action svg,
+.service-card-drag-handle svg {
+  width: 18px;
+  height: 18px;
+}
+.service-card.is-dragging {
+  border-color: var(--accent);
+  box-shadow: 0 10px 22px rgb(20 35 55 / 18%);
+  opacity: 0.55;
+}
+.service-card.drop-before::before,
+.service-card.drop-after::after {
   position: absolute;
-  top: 0.45rem;
-  right: 0.6rem;
-  min-height: 36px;
-  padding: 0.35rem 0.45rem;
-  white-space: nowrap;
-  font-size: 0.84rem;
+  z-index: 1;
+  right: 0.45rem;
+  left: 0.45rem;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  content: '';
+}
+.service-card.drop-before::before {
+  top: -0.4rem;
+}
+.service-card.drop-after::after {
+  bottom: -0.4rem;
 }
 .service-description-field {
   margin-top: 0.15rem;
@@ -388,6 +459,11 @@ main:has(.invoice-workspace:not(.print-only)) {
   color: var(--danger);
   font-size: 0.82rem;
   font-weight: 500;
+}
+@media (prefers-reduced-motion: reduce) {
+  .invoice-editor .service-card {
+    transition: none;
+  }
 }
 .service-add-row {
   margin: 0.9rem 0 1rem;
