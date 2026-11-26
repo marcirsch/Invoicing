@@ -278,6 +278,33 @@ main:has(.invoice-workspace:not(.print-only)) {
   font-size: 0.87rem;
   overflow-wrap: anywhere;
 }
+.customer-section-heading {
+  align-items: flex-start;
+}
+.customer-heading-copy {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.customer-section-heading .customer-csv-path {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.customer-header-actions {
+  display: flex;
+  flex: 1 1 32rem;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.customer-file-actions {
+  justify-content: flex-end;
+}
+.customer-primary-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
 .search-field {
   display: flex;
   max-width: 420px;
@@ -435,6 +462,38 @@ main:has(.invoice-workspace:not(.print-only)) {
   font-size: 0.9rem;
   font-weight: 620;
 }
+.panel fieldset.settings-service-template {
+  padding: 0;
+  border: 0;
+}
+.settings-service-template .service-template-card {
+  width: 100%;
+}
+.service-template-switches {
+  display: grid;
+  gap: 0.7rem;
+  margin-bottom: 0.8rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+.service-template-toggle-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+.service-template-toggle-label {
+  color: var(--text);
+}
+.service-template-toggle-help,
+.service-template-rate-help {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.service-template-rate-help {
+  display: block;
+}
 .settings-service-template .service-template-toggle input {
   position: relative;
   flex: 0 0 38px;
@@ -481,18 +540,26 @@ main:has(.invoice-workspace:not(.print-only)) {
     transition: none;
   }
 }
-.service-template-help {
-  margin: 0.45rem 0 0.9rem;
-  color: var(--muted);
-  font-size: 0.87rem;
-}
 .settings-service-template .service-card-field input:disabled {
   background: var(--surface-subtle);
   color: var(--muted);
   cursor: not-allowed;
 }
-.settings-service-template .service-template-card {
-  width: min(100%, 46vw);
+.settings-service-template .service-card-fields {
+  align-items: start;
+}
+.settings-service-template .service-card-amount {
+  align-self: stretch;
+}
+.settings-service-template .service-template-rate-help {
+  min-height: 2.3em;
+}
+.settings-saved-message {
+  margin: 0 0 0.8rem;
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--accent);
+  color: var(--text);
+  font-weight: 650;
 }
 .service-card-fields {
   display: grid;
@@ -727,13 +794,72 @@ td {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+.invoice-preview-shell {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
 .invoice-preview-viewport {
   min-width: 0;
-  overflow-x: hidden;
+  overflow-x: auto;
   padding: 1rem;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--preview-well);
+}
+.preview-toolbar {
+  position: absolute;
+  z-index: 3;
+  bottom: 1rem;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: 0.45rem;
+  transform: translateX(-50%);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: 0 5px 18px rgb(12 20 32 / 22%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+.invoice-preview-shell:hover .preview-toolbar,
+.invoice-preview-shell:focus-within .preview-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .preview-toolbar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview-toolbar {
+    transition: none;
+  }
+}
+.preview-toolbar button {
+  min-width: 42px;
+  min-height: 38px;
+  padding: 0.35rem 0.6rem;
+}
+.preview-toolbar output {
+  min-width: 3.5rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.preview-toolbar .preview-fit-page {
+  min-width: 5.3rem;
 }
 .invoice-page-stage {
   position: relative;
@@ -856,9 +982,10 @@ td {
 }
 .invoice-pages {
   display: flex;
+  width: max-content;
   flex-direction: column;
   align-items: center;
-  min-width: 0;
+  min-width: 100%;
 }
 .invoice-page-stage > .invoice-page {
   position: absolute;
@@ -1128,9 +1255,18 @@ td {
   }
   .invoice-pages {
     display: block;
+    width: auto;
+    min-width: 0;
+  }
+  .print-only .invoice-preview-shell {
+    position: static;
+    height: auto;
   }
   .invoice-preview-viewport {
     overflow: visible;
+  }
+  .preview-toolbar {
+    display: none !important;
   }
   .print-only .invoice-page-stage {
     display: contents;
@@ -1252,11 +1388,14 @@ td {
     height: auto;
     min-height: 0;
   }
+  .invoice-preview-shell {
+    height: auto;
+  }
   .invoice-editor,
   .invoice-preview-viewport {
     height: auto;
     max-height: none;
-    overflow: visible;
+    overflow: auto;
   }
 }
 @media (min-width: 901px) and (max-width: 1100px) {
@@ -1291,11 +1430,14 @@ td {
     height: auto;
     min-height: 0;
   }
+  .invoice-preview-shell {
+    height: auto;
+  }
   .invoice-editor,
   .invoice-preview-viewport {
     height: auto;
     max-height: none;
-    overflow-y: visible;
+    overflow: auto;
   }
   .issue-action-bar {
     position: static;

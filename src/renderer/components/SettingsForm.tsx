@@ -13,6 +13,7 @@ interface Props {
   loading: boolean;
   saving: boolean;
   error: string | null;
+  saved: boolean;
   onChange(settings: Settings): void;
   onSave(): Promise<boolean>;
   onSelectArchive(): void;
@@ -23,6 +24,7 @@ export function SettingsForm({
   loading,
   saving,
   error,
+  saved,
   onChange,
   onSave,
   onSelectArchive,
@@ -121,6 +123,11 @@ export function SettingsForm({
       {error && (
         <p role="alert" className="error-text">
           {error}
+        </p>
+      )}
+      {saved && (
+        <p role="status" className="settings-saved-message">
+          Settings saved.
         </p>
       )}
       <fieldset disabled={loading || saving}>
@@ -258,58 +265,65 @@ export function SettingsForm({
         className="settings-service-template"
         disabled={loading || saving}
       >
-        <legend>Service Template</legend>
-        <label
-          className="service-template-toggle"
-          htmlFor="service-template-enabled"
-        >
-          <input
-            id="service-template-enabled"
-            type="checkbox"
-            role="switch"
-            checked={settings.serviceTemplate.enabled}
-            onChange={(event) =>
-              onChange({
-                ...settings,
-                serviceTemplate: {
-                  ...settings.serviceTemplate,
-                  enabled: event.target.checked,
-                },
-              })
-            }
-          />
-          Use this template when adding a service
-        </label>
-        <p className="service-template-help">
-          The template switch controls description and hours. Rate source is
-          selected separately.
-        </p>
-        <label className="service-template-toggle" htmlFor="use-customer-rate">
-          <input
-            id="use-customer-rate"
-            type="checkbox"
-            role="switch"
-            checked={settings.useCustomerDefaultRate}
-            onChange={(event) =>
-              onChange({
-                ...settings,
-                useCustomerDefaultRate: event.target.checked,
-              })
-            }
-          />
-          Use customer rate
-        </label>
-        <p className="service-template-help">
-          Automatically fill in rate for the selected customer
-        </p>
-        {settings.useCustomerDefaultRate && (
-          <p className="service-template-help">
-            Rate is automatically filled in for the selected customer.
-          </p>
-        )}
+        <legend className="visually-hidden">Service Template</legend>
         <div className="service-card service-template-card">
           <div className="service-card-header">
             <span className="service-card-title">Service Template</span>
+          </div>
+          <div className="service-template-switches">
+            <label
+              className="service-template-toggle"
+              htmlFor="service-template-enabled"
+            >
+              <input
+                id="service-template-enabled"
+                type="checkbox"
+                role="switch"
+                checked={settings.serviceTemplate.enabled}
+                onChange={(event) =>
+                  onChange({
+                    ...settings,
+                    serviceTemplate: {
+                      ...settings.serviceTemplate,
+                      enabled: event.target.checked,
+                    },
+                  })
+                }
+              />
+              <span className="service-template-toggle-copy">
+                <span className="service-template-toggle-label">
+                  Use this template when adding a service
+                </span>
+                <span className="service-template-toggle-help">
+                  Use the saved description and hours for new services.
+                </span>
+              </span>
+            </label>
+            <label
+              className="service-template-toggle"
+              htmlFor="use-customer-rate"
+            >
+              <input
+                id="use-customer-rate"
+                type="checkbox"
+                role="switch"
+                checked={settings.useCustomerDefaultRate}
+                onChange={(event) =>
+                  onChange({
+                    ...settings,
+                    useCustomerDefaultRate: event.target.checked,
+                  })
+                }
+              />
+              <span className="service-template-toggle-copy">
+                <span className="service-template-toggle-label">
+                  Use customer rate
+                </span>
+                <span className="service-template-toggle-help">
+                  Automatically fill in rate for the selected customer
+                </span>
+              </span>
+            </label>
           </div>
           <div className="service-card-field service-description-field">
             <label htmlFor="service-template-description">Description</label>
@@ -368,6 +382,11 @@ export function SettingsForm({
                 inputMode="decimal"
                 maxLength={24}
                 disabled={settings.useCustomerDefaultRate}
+                aria-describedby={
+                  settings.useCustomerDefaultRate
+                    ? 'service-template-rate-help'
+                    : undefined
+                }
                 value={settings.serviceTemplate.rate}
                 onChange={(event) =>
                   onChange({
@@ -379,6 +398,14 @@ export function SettingsForm({
                   })
                 }
               />
+              {settings.useCustomerDefaultRate && (
+                <span className="service-template-rate-help">
+                  <span className="visually-hidden">Rate help: </span>
+                  <span id="service-template-rate-help">
+                    Rate is automatically filled in for the selected customer.
+                  </span>
+                </span>
+              )}
             </div>
             <div className="service-card-amount">
               <span>Amount</span>

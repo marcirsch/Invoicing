@@ -321,6 +321,7 @@ function MainApp(): JSX.Element {
           loading={settings.loading}
           saving={settings.saving}
           error={settings.error}
+          saved={settings.saved}
           onChange={settings.setSettings}
           onSave={saveSettings}
           onSelectArchive={() => void chooseArchive()}

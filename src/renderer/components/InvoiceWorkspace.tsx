@@ -9,6 +9,16 @@ import {
 } from 'react';
 import { assignMeasuredPages } from '../invoice/assignMeasuredPages';
 import { resolvePageLines } from '../invoice/resolvePageLines';
+import {
+  A4_HEIGHT_PX,
+  A4_WIDTH_PX,
+  clampManualPreviewScale,
+  fitPreviewPage,
+  fitPreviewWidth,
+  MANUAL_PREVIEW_SCALE_STEP,
+  MAX_MANUAL_PREVIEW_SCALE,
+  MIN_MANUAL_PREVIEW_SCALE,
+} from '../invoice/previewScale';
 import { QrBillPreview } from './QrBillPreview';
 import {
   calculateLineAmount,
@@ -122,7 +132,11 @@ function InvoiceWorkspaceContent({
   } | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const previewViewportRef = useRef<HTMLDivElement>(null);
+  const previewToolbarRef = useRef<HTMLDivElement>(null);
   const [previewScale, setPreviewScale] = useState(1);
+  const [previewScaleMode, setPreviewScaleMode] = useState<
+    'width' | 'page' | 'manual'
+  >('width');
   const rowHeights = useRef(new Map<string, number>());
   const [pageLineIds, setPageLineIds] = useState([
     draft.lines.map((line) => line.id),
@@ -242,7 +256,32 @@ function InvoiceWorkspaceContent({
         Number.parseFloat(styles.paddingLeft) +
         Number.parseFloat(styles.paddingRight);
       const availableWidth = viewport.clientWidth - horizontalPadding;
-      const nextScale = Math.min(1, availableWidth / ((210 * 96) / 25.4));
+      let nextScale = fitPreviewWidth(availableWidth);
+      if (previewScaleMode === 'page') {
+        const maxHeight = Number.parseFloat(styles.maxHeight);
+        const boundedHeight =
+          styles.height !== 'auto' ||
+          (styles.maxHeight !== 'none' && Number.isFinite(maxHeight));
+        if (boundedHeight) {
+          const verticalPadding =
+            Number.parseFloat(styles.paddingTop) +
+            Number.parseFloat(styles.paddingBottom);
+          const toolbar = previewToolbarRef.current;
+          const toolbarStyles = toolbar
+            ? window.getComputedStyle(toolbar)
+            : null;
+          const toolbarSpace = toolbar
+            ? toolbar.offsetHeight +
+              (toolbarStyles
+                ? Number.parseFloat(toolbarStyles.marginBottom)
+                : 0)
+            : 0;
+          nextScale = fitPreviewPage(
+            availableWidth,
+            viewport.clientHeight - verticalPadding - toolbarSpace - 16,
+          );
+        }
+      }
       setPreviewScale((current) =>
         Math.abs(current - nextScale) < 0.001 ? current : nextScale,
       );
@@ -251,7 +290,7 @@ function InvoiceWorkspaceContent({
     const observer = new ResizeObserver(updateScale);
     observer.observe(viewport);
     return () => observer.disconnect();
-  }, [printOnly]);
+  }, [previewScaleMode, printOnly]);
   useLayoutEffect(() => {
     if (
       !issueAttempted ||
@@ -939,291 +978,353 @@ function InvoiceWorkspaceContent({
           </div>
         )}
       </section>
-      <div
-        className="invoice-preview-viewport"
-        ref={previewViewportRef}
-        style={
-          { '--preview-scale': printOnly ? 1 : previewScale } as CSSProperties
-        }
-      >
+      <div className="invoice-preview-shell">
         <div
-          className="invoice-pages"
-          aria-label="Invoice preview"
-          ref={previewRef}
-          style={{ gap: `${16 * (printOnly ? 1 : previewScale)}px` }}
+          className="invoice-preview-viewport"
+          ref={previewViewportRef}
+          style={
+            { '--preview-scale': printOnly ? 1 : previewScale } as CSSProperties
+          }
         >
-          {(footerTooTall || oversizedLineIds.length > 0) && (
-            <div className="invoice-layout-warning" role="alert">
-              {footerTooTall && (
-                <p>
-                  The invoice footer is too tall to fit in the page footer area.
-                </p>
-              )}
-              {oversizedLineIds.length > 0 && (
-                <p>
-                  One or more service rows are taller than the available page
-                  area and may not fit without splitting.
-                </p>
-              )}
-            </div>
-          )}
-          {pageLines.map((lines, pageIndex) => (
-            <div
-              className="invoice-page-stage"
-              key={`stage-${pageIndex}`}
-              style={{
-                width: `${210 * (96 / 25.4) * (printOnly ? 1 : previewScale)}px`,
-                height: `${297 * (96 / 25.4) * (printOnly ? 1 : previewScale)}px`,
-              }}
-            >
-              <section
-                className={`invoice-paper invoice-page ${draft.template}`}
-                aria-label={`Invoice preview page ${pageIndex + 1}`}
+          <div
+            className="invoice-pages"
+            aria-label="Invoice preview"
+            ref={previewRef}
+            style={{ gap: `${16 * (printOnly ? 1 : previewScale)}px` }}
+          >
+            {(footerTooTall || oversizedLineIds.length > 0) && (
+              <div className="invoice-layout-warning" role="alert">
+                {footerTooTall && (
+                  <p>
+                    The invoice footer is too tall to fit in the page footer
+                    area.
+                  </p>
+                )}
+                {oversizedLineIds.length > 0 && (
+                  <p>
+                    One or more service rows are taller than the available page
+                    area and may not fit without splitting.
+                  </p>
+                )}
+              </div>
+            )}
+            {pageLines.map((lines, pageIndex) => (
+              <div
+                className="invoice-page-stage"
+                key={`stage-${pageIndex}`}
+                style={{
+                  width: `${printOnly ? A4_WIDTH_PX : A4_WIDTH_PX * previewScale}px`,
+                  height: `${printOnly ? A4_HEIGHT_PX : A4_HEIGHT_PX * previewScale}px`,
+                }}
               >
-                {pageIndex === 0 && (
-                  <header className="invoice-fixed">
-                    <div>
-                      {pageIndex === 0 && (
-                        <div className="invoice-logo-space">
-                          {settingsLogo(draft.sender.logoDataUrl) && (
-                            <img
-                              className="invoice-logo"
-                              src={settingsLogo(draft.sender.logoDataUrl)!}
-                              alt="Company logo"
-                            />
-                          )}
-                        </div>
-                      )}
-                      <strong className="invoice-sender-name">
-                        {draft.sender.name || 'Your company'}
-                      </strong>
-                      <p className="invoice-sender-details">
-                        {draft.sender.address.street}{' '}
-                        {draft.sender.address.buildingNumber}
-                        <br />
-                        {draft.sender.address.postalCode}{' '}
-                        {draft.sender.address.city}
-                        {draft.sender.address.country && (
-                          <>
-                            <br />
-                            {draft.sender.address.country}
-                          </>
+                <section
+                  className={`invoice-paper invoice-page ${draft.template}`}
+                  aria-label={`Invoice preview page ${pageIndex + 1}`}
+                >
+                  {pageIndex === 0 && (
+                    <header className="invoice-fixed">
+                      <div>
+                        {pageIndex === 0 && (
+                          <div className="invoice-logo-space">
+                            {settingsLogo(draft.sender.logoDataUrl) && (
+                              <img
+                                className="invoice-logo"
+                                src={settingsLogo(draft.sender.logoDataUrl)!}
+                                alt="Company logo"
+                              />
+                            )}
+                          </div>
                         )}
-                        {draft.sender.phone && (
-                          <>
-                            <br />
-                            {draft.sender.phone}
-                          </>
-                        )}
-                        {draft.sender.email && (
-                          <>
-                            <br />
-                            {draft.sender.email}
-                          </>
-                        )}
-                        {draft.sender.website && (
-                          <>
-                            <br />
-                            {draft.sender.website}
-                          </>
-                        )}
-                        {draft.sender.iban && (
-                          <>
-                            <br />
-                            <b>IBAN: {draft.sender.iban}</b>
-                          </>
-                        )}
-                        {draft.sender.bankName && (
-                          <>
-                            <br />
-                            <b>Bank: {draft.sender.bankName}</b>
-                          </>
-                        )}
-                      </p>
-                    </div>
-                    <div className="invoice-recipient-block">
-                      <div className="preview-customer">
-                        <PreviewTarget
-                          fieldId="invoice-customer"
-                          label="Select invoice customer"
-                          printOnly={printOnly}
-                        >
-                          <strong>{draft.customer?.name ?? 'Customer'}</strong>
-                        </PreviewTarget>
-                        <p>
-                          {draft.customer?.address.street}{' '}
-                          {draft.customer?.address.buildingNumber}
+                        <strong className="invoice-sender-name">
+                          {draft.sender.name || 'Your company'}
+                        </strong>
+                        <p className="invoice-sender-details">
+                          {draft.sender.address.street}{' '}
+                          {draft.sender.address.buildingNumber}
                           <br />
-                          {draft.customer?.address.postalCode}{' '}
-                          {draft.customer?.address.city}
-                          {draft.customer?.email && (
+                          {draft.sender.address.postalCode}{' '}
+                          {draft.sender.address.city}
+                          {draft.sender.address.country && (
                             <>
                               <br />
-                              {draft.customer.email}
+                              {draft.sender.address.country}
                             </>
                           )}
-                          {draft.customer?.phone && (
+                          {draft.sender.phone && (
                             <>
                               <br />
-                              {draft.customer.phone}
+                              {draft.sender.phone}
+                            </>
+                          )}
+                          {draft.sender.email && (
+                            <>
+                              <br />
+                              {draft.sender.email}
+                            </>
+                          )}
+                          {draft.sender.website && (
+                            <>
+                              <br />
+                              {draft.sender.website}
+                            </>
+                          )}
+                          {draft.sender.iban && (
+                            <>
+                              <br />
+                              <b>IBAN: {draft.sender.iban}</b>
+                            </>
+                          )}
+                          {draft.sender.bankName && (
+                            <>
+                              <br />
+                              <b>Bank: {draft.sender.bankName}</b>
                             </>
                           )}
                         </p>
                       </div>
-                    </div>
-                  </header>
-                )}
-                {pageIndex === 0 && (
-                  <section className="invoice-fixed invoice-heading-block">
-                    <h2>RECHNUNG</h2>
-                    <div className="invoice-meta-grid">
-                      <strong>Rechnungsdatum</strong>
-                      <PreviewTarget
-                        fieldId="invoice-date"
-                        label="Invoice date"
-                        printOnly={printOnly}
-                      >
-                        <strong>{formatInvoiceDate(draft.invoiceDate)}</strong>
-                      </PreviewTarget>
-                      <strong>Zahlbar bis</strong>
-                      <PreviewTarget
-                        fieldId="due-date"
-                        label="Due date"
-                        printOnly={printOnly}
-                      >
-                        <strong>{formatInvoiceDate(draft.dueDate)}</strong>
-                      </PreviewTarget>
-                      <strong>Rechnungsnummer</strong>
-                      <PreviewTarget
-                        fieldId="invoice-number"
-                        label="Invoice number"
-                        printOnly={printOnly}
-                      >
-                        <strong>{draft.suggestedNumber}</strong>
-                      </PreviewTarget>
-                    </div>
-                  </section>
-                )}
-                <table>
-                  <thead>
-                    <tr>
-                      <th>POS.</th>
-                      <th>BESCHREIBUNG</th>
-                      <th>DATUM</th>
-                      <th>STUNDEN</th>
-                      <th>{draft.currency}/STD</th>
-                      <th>PREIS IN {draft.currency}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lines.map((line) => {
-                      const value = calculateLineAmount(line.hours, line.rate);
-                      return (
-                        <tr
-                          key={line.id}
-                          data-line-id={line.id}
-                          ref={(node) => {
-                            if (node)
-                              rowHeights.current.set(
-                                line.id,
-                                node.offsetHeight,
-                              );
-                          }}
+                      <div className="invoice-recipient-block">
+                        <div className="preview-customer">
+                          <PreviewTarget
+                            fieldId="invoice-customer"
+                            label="Select invoice customer"
+                            printOnly={printOnly}
+                          >
+                            <strong>
+                              {draft.customer?.name ?? 'Customer'}
+                            </strong>
+                          </PreviewTarget>
+                          <p>
+                            {draft.customer?.address.street}{' '}
+                            {draft.customer?.address.buildingNumber}
+                            <br />
+                            {draft.customer?.address.postalCode}{' '}
+                            {draft.customer?.address.city}
+                            {draft.customer?.email && (
+                              <>
+                                <br />
+                                {draft.customer.email}
+                              </>
+                            )}
+                            {draft.customer?.phone && (
+                              <>
+                                <br />
+                                {draft.customer.phone}
+                              </>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                    </header>
+                  )}
+                  {pageIndex === 0 && (
+                    <section className="invoice-fixed invoice-heading-block">
+                      <h2>RECHNUNG</h2>
+                      <div className="invoice-meta-grid">
+                        <strong>Rechnungsdatum</strong>
+                        <PreviewTarget
+                          fieldId="invoice-date"
+                          label="Invoice date"
+                          printOnly={printOnly}
                         >
-                          <td className="invoice-position-cell">
-                            {draft.lines.findIndex(
-                              (item) => item.id === line.id,
-                            ) + 1}
-                            .
-                          </td>
-                          <td>
-                            <PreviewTarget
-                              fieldId={`line-${line.id}-description`}
-                              label={`Edit description for service ${draft.lines.findIndex((item) => item.id === line.id) + 1}`}
-                              printOnly={printOnly}
-                            >
-                              {line.description || 'Service'}
-                            </PreviewTarget>
-                          </td>
-                          <td>
-                            <PreviewTarget
-                              fieldId={`line-${line.id}-service-date`}
-                              label={`Edit service date for service ${draft.lines.findIndex((item) => item.id === line.id) + 1}`}
-                              printOnly={printOnly}
-                            >
-                              {formatInvoiceDate(
-                                line.serviceDate ?? draft.invoiceDate,
-                              )}
-                            </PreviewTarget>
-                          </td>
-                          <td className="invoice-number-cell">
-                            <PreviewTarget
-                              fieldId={`line-${line.id}-hours`}
-                              label={`Edit hours for service ${draft.lines.findIndex((item) => item.id === line.id) + 1}`}
-                              printOnly={printOnly}
-                            >
-                              {line.hours}
-                            </PreviewTarget>
-                          </td>
-                          <td className="invoice-number-cell">
-                            <PreviewTarget
-                              fieldId={`line-${line.id}-rate`}
-                              label={`Edit rate for service ${draft.lines.findIndex((item) => item.id === line.id) + 1}`}
-                              printOnly={printOnly}
-                            >
-                              {line.rate} {draft.currency}
-                            </PreviewTarget>
-                          </td>
-                          <td className="invoice-number-cell">
-                            {value.valid
-                              ? `${formatInvoiceAmount(value.amount?.toNumber() ?? 0)} ${draft.currency}`
-                              : '—'}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-                {pageIndex === pageLines.length - 1 && (
-                  <>
-                    <div className="preview-total invoice-fixed">
-                      <strong>Gesamt total</strong>
-                      <strong>
-                        {total.valid
-                          ? `${formatInvoiceAmount(total.amount?.toNumber() ?? 0)} ${draft.currency}`
-                          : '—'}
-                      </strong>
-                    </div>
-                    {draft.notes && (
-                      <p className="invoice-fixed invoice-notes">
-                        {draft.notes}
-                      </p>
-                    )}
-                  </>
-                )}
-                {draft.invoiceFooter && (
-                  <footer className="invoice-footer">
-                    {draft.invoiceFooter}
-                  </footer>
-                )}
-              </section>
-            </div>
-          ))}
-          {!printOnly && (
-            <div
-              className="invoice-page-stage qr-bill-stage"
-              style={{
-                width: `${210 * (96 / 25.4) * previewScale}px`,
-                height: `${105 * (96 / 25.4) * previewScale}px`,
+                          <strong>
+                            {formatInvoiceDate(draft.invoiceDate)}
+                          </strong>
+                        </PreviewTarget>
+                        <strong>Zahlbar bis</strong>
+                        <PreviewTarget
+                          fieldId="due-date"
+                          label="Due date"
+                          printOnly={printOnly}
+                        >
+                          <strong>{formatInvoiceDate(draft.dueDate)}</strong>
+                        </PreviewTarget>
+                        <strong>Rechnungsnummer</strong>
+                        <PreviewTarget
+                          fieldId="invoice-number"
+                          label="Invoice number"
+                          printOnly={printOnly}
+                        >
+                          <strong>{draft.suggestedNumber}</strong>
+                        </PreviewTarget>
+                      </div>
+                    </section>
+                  )}
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>POS.</th>
+                        <th>BESCHREIBUNG</th>
+                        <th>DATUM</th>
+                        <th>STUNDEN</th>
+                        <th>{draft.currency}/STD</th>
+                        <th>PREIS IN {draft.currency}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lines.map((line) => {
+                        const value = calculateLineAmount(
+                          line.hours,
+                          line.rate,
+                        );
+                        return (
+                          <tr
+                            key={line.id}
+                            data-line-id={line.id}
+                            ref={(node) => {
+                              if (node)
+                                rowHeights.current.set(
+                                  line.id,
+                                  node.offsetHeight,
+                                );
+                            }}
+                          >
+                            <td className="invoice-position-cell">
+                              {draft.lines.findIndex(
+                                (item) => item.id === line.id,
+                              ) + 1}
+                              .
+                            </td>
+                            <td>
+                              <PreviewTarget
+                                fieldId={`line-${line.id}-description`}
+                                label={`Edit description for service ${draft.lines.findIndex((item) => item.id === line.id) + 1}`}
+                                printOnly={printOnly}
+                              >
+                                {line.description || 'Service'}
+                              </PreviewTarget>
+                            </td>
+                            <td>
+                              <PreviewTarget
+                                fieldId={`line-${line.id}-service-date`}
+                                label={`Edit service date for service ${draft.lines.findIndex((item) => item.id === line.id) + 1}`}
+                                printOnly={printOnly}
+                              >
+                                {formatInvoiceDate(
+                                  line.serviceDate ?? draft.invoiceDate,
+                                )}
+                              </PreviewTarget>
+                            </td>
+                            <td className="invoice-number-cell">
+                              <PreviewTarget
+                                fieldId={`line-${line.id}-hours`}
+                                label={`Edit hours for service ${draft.lines.findIndex((item) => item.id === line.id) + 1}`}
+                                printOnly={printOnly}
+                              >
+                                {line.hours}
+                              </PreviewTarget>
+                            </td>
+                            <td className="invoice-number-cell">
+                              <PreviewTarget
+                                fieldId={`line-${line.id}-rate`}
+                                label={`Edit rate for service ${draft.lines.findIndex((item) => item.id === line.id) + 1}`}
+                                printOnly={printOnly}
+                              >
+                                {line.rate} {draft.currency}
+                              </PreviewTarget>
+                            </td>
+                            <td className="invoice-number-cell">
+                              {value.valid
+                                ? `${formatInvoiceAmount(value.amount?.toNumber() ?? 0)} ${draft.currency}`
+                                : '—'}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                  {pageIndex === pageLines.length - 1 && (
+                    <>
+                      <div className="preview-total invoice-fixed">
+                        <strong>Gesamt total</strong>
+                        <strong>
+                          {total.valid
+                            ? `${formatInvoiceAmount(total.amount?.toNumber() ?? 0)} ${draft.currency}`
+                            : '—'}
+                        </strong>
+                      </div>
+                      {draft.notes && (
+                        <p className="invoice-fixed invoice-notes">
+                          {draft.notes}
+                        </p>
+                      )}
+                    </>
+                  )}
+                  {draft.invoiceFooter && (
+                    <footer className="invoice-footer">
+                      {draft.invoiceFooter}
+                    </footer>
+                  )}
+                </section>
+              </div>
+            ))}
+            {!printOnly && (
+              <div
+                className="invoice-page-stage qr-bill-stage"
+                style={{
+                  width: `${A4_WIDTH_PX * previewScale}px`,
+                  height: `${105 * (96 / 25.4) * previewScale}px`,
+                }}
+              >
+                <QrBillPreview
+                  draft={draft}
+                  invoiceNumber={draft.suggestedNumber}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+        {!printOnly && (
+          <div
+            className="preview-toolbar"
+            ref={previewToolbarRef}
+            role="group"
+            aria-label="Invoice preview zoom controls"
+          >
+            <button
+              type="button"
+              className="secondary"
+              aria-label="Zoom out"
+              disabled={previewScale <= MIN_MANUAL_PREVIEW_SCALE}
+              onClick={() => {
+                setPreviewScaleMode('manual');
+                setPreviewScale((scale) =>
+                  clampManualPreviewScale(
+                    Math.round((scale - MANUAL_PREVIEW_SCALE_STEP) * 10) / 10,
+                  ),
+                );
               }}
             >
-              <QrBillPreview
-                draft={draft}
-                invoiceNumber={draft.suggestedNumber}
-              />
-            </div>
-          )}
-        </div>
+              −
+            </button>
+            <output aria-label="Invoice preview zoom level" aria-live="polite">
+              {Math.round(previewScale * 100)}%
+            </output>
+            <button
+              type="button"
+              className="secondary"
+              aria-label="Zoom in"
+              disabled={previewScale >= MAX_MANUAL_PREVIEW_SCALE}
+              onClick={() => {
+                setPreviewScaleMode('manual');
+                setPreviewScale((scale) =>
+                  clampManualPreviewScale(
+                    Math.round((scale + MANUAL_PREVIEW_SCALE_STEP) * 10) / 10,
+                  ),
+                );
+              }}
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="secondary preview-fit-page"
+              aria-pressed={previewScaleMode === 'page'}
+              onClick={() => setPreviewScaleMode('page')}
+            >
+              Fit page
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -46,33 +46,39 @@ export function CustomerList({
   }, [customers, query]);
   return (
     <section className="panel">
-      <div className="section-heading">
-        <div>
+      <div className="section-heading customer-section-heading">
+        <div className="customer-heading-copy">
           <h2>Customers</h2>
-          <p>{csvPath ?? 'Choose a CSV file to manage customers.'}</p>
+          <p className="customer-csv-path">
+            {csvPath ?? 'Choose a CSV file to manage customers.'}
+          </p>
         </div>
-        <div className="button-row">
-          <button type="button" className="secondary" onClick={onCreateCsv}>
-            Create customer CSV…
-          </button>
-          <button type="button" className="secondary" onClick={onSelectCsv}>
-            Choose CSV…
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={!csvPath || loading}
-            onClick={onReload}
-          >
-            Reload
-          </button>
-          <button
-            type="button"
-            disabled={!csvPath || requiresDefaultRateMigration}
-            onClick={onAdd}
-          >
-            Add customer
-          </button>
+        <div className="customer-header-actions">
+          <div className="button-row customer-file-actions">
+            <button type="button" className="secondary" onClick={onCreateCsv}>
+              Create customer CSV…
+            </button>
+            <button type="button" className="secondary" onClick={onSelectCsv}>
+              Choose CSV…
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={!csvPath || loading}
+              onClick={onReload}
+            >
+              Reload
+            </button>
+          </div>
+          <div className="customer-primary-actions">
+            <button
+              type="button"
+              disabled={!csvPath || requiresDefaultRateMigration}
+              onClick={onAdd}
+            >
+              Add customer
+            </button>
+          </div>
         </div>
       </div>
       {canInitializeEmptyCsv && (

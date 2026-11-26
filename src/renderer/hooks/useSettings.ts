@@ -7,6 +7,7 @@ export function useSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -21,22 +22,26 @@ export function useSettings() {
   const save = useCallback(async (next: Settings) => {
     setSaving(true);
     setError(null);
+    setSaved(false);
     const result = await window.invoicing.saveSettings(next);
-    if (result.ok) setSettings(result.value);
-    else setError(result.error.message);
+    if (result.ok) {
+      setSettings(result.value);
+      setSaved(true);
+    } else setError(result.error.message);
     setSaving(false);
     return result.ok;
   }, []);
-  const set = useCallback(
-    (value: React.SetStateAction<Settings>) => setSettings(value),
-    [],
-  );
+  const set = useCallback((value: React.SetStateAction<Settings>) => {
+    setSaved(false);
+    setSettings(value);
+  }, []);
   return {
     settings,
     setSettings: set,
     loading,
     saving,
     error,
+    saved,
     setError,
     refresh,
     save,
