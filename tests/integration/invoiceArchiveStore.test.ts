@@ -216,6 +216,7 @@ async function createFixture() {
       name: 'Kunde',
       email: '',
       phone: '',
+      defaultRate: '',
       address: {
         street: 'B',
         buildingNumber: '2',

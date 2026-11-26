@@ -36,6 +36,7 @@ const invoice: IssuedInvoice = {
     name: 'Recipient',
     email: '',
     phone: '',
+    defaultRate: '',
     address: {
       street: 'Other',
       buildingNumber: '2',

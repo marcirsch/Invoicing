@@ -2,6 +2,25 @@ import type { InvoiceLineItem } from '../../shared/domain/invoice';
 import type { ServiceTemplate } from '../../shared/domain/settings';
 
 export type ServiceLineDropPosition = 'before' | 'after';
+export interface ServiceLineRateSource {
+  useCustomerDefaultRate: boolean;
+  customerRate: string;
+  templateRate: string;
+}
+
+export function refreshUntouchedRatesForCustomer(
+  lines: InvoiceLineItem[],
+  previousCustomerId: string | null,
+  nextCustomerId: string | null,
+  customerRate: string,
+  useCustomerDefaultRate: boolean,
+): InvoiceLineItem[] {
+  if (!useCustomerDefaultRate || previousCustomerId === nextCustomerId)
+    return lines;
+  return lines.map((line) =>
+    line.rateManuallyEdited === false ? { ...line, rate: customerRate } : line,
+  );
+}
 
 /** Creates a fresh invoice service from the enabled template or prior row. */
 export function createServiceLine(
@@ -10,22 +29,21 @@ export function createServiceLine(
   previous: InvoiceLineItem | undefined,
   invoiceDate: string,
   today: string,
+  rateSource?: ServiceLineRateSource,
 ): InvoiceLineItem {
-  if (template)
-    return {
-      id,
-      description: template.description,
-      hours: template.hours,
-      rate: template.rate,
-      serviceDate: today,
-    };
-
+  const description = template?.description ?? previous?.description ?? '';
+  const hours = template?.hours ?? previous?.hours ?? '';
   return {
     id,
-    description: previous?.description ?? '',
-    hours: previous?.hours ?? '',
-    rate: previous?.rate ?? '',
-    serviceDate: previous?.serviceDate ?? invoiceDate,
+    description,
+    hours,
+    rate: rateSource
+      ? rateSource.useCustomerDefaultRate
+        ? rateSource.customerRate
+        : rateSource.templateRate
+      : (template?.rate ?? previous?.rate ?? ''),
+    serviceDate: template ? today : (previous?.serviceDate ?? invoiceDate),
+    rateManuallyEdited: false,
   };
 }
 

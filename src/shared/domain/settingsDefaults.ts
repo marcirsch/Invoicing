@@ -25,6 +25,7 @@ export const defaultSettings: Settings = {
   nextSequence: 1,
   appearance: 'system',
   invoiceFooter: '',
+  useCustomerDefaultRate: false,
   serviceTemplate: {
     enabled: false,
     description: '',

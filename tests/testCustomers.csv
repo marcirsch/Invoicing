@@ -1,63 +1,62 @@
-id;name;email;phone;street;buildingNumber;postalCode;city;country
-f67e90e5-3a35-45af-ab16-4bae0e0c669f;Irina Test;test@gmail.com;0764442123;TestStr.;1;9183;Zurich;Switzerland
-b708bb3d-1c90-4e61-9718-cd5e715a8338;Igrid Hofstadter;igrid@gmail.com;+41761234455;Test;1;8005;Zurich;Switzerland
-779d70f1-cf8d-525c-b5ec-777597de9272;Alex Muster 1;test-customer-01@example.com;+4179000001;Teststrasse;1;8001;Zurich;Switzerland
-ccdb692c-7515-512f-b81b-367c315a2174;Mira Muster 2;test-customer-02@example.com;+4179000002;Teststrasse;2;3001;Bern;Switzerland
-0803596d-e792-5372-94bc-03dc2d6dcff6;Noah Muster 3;test-customer-03@example.com;+4179000003;Teststrasse;3;4001;Basel;Switzerland
-65296771-f486-56fa-a73d-5484a619914d;Lina Muster 4;test-customer-04@example.com;+4179000004;Teststrasse;4;6002;Luzern;Switzerland
-71950512-c8e9-5cc8-96a9-3cf8137411ac;Elio Muster 5;test-customer-05@example.com;+4179000005;Teststrasse;5;1201;Geneva;Switzerland
-4156f6e6-1b3f-5f3f-87f1-7998d0a8c431;Nora Muster 6;test-customer-06@example.com;+4179000006;Teststrasse;6;9001;St. Gallen;Switzerland
-0442d006-6748-5358-bc00-f208140d6736;Lea Muster 7;test-customer-07@example.com;+4179000007;Teststrasse;7;8001;Zurich;Switzerland
-c7b2288a-5c74-53c2-8043-4f2d1d101504;Milan Muster 8;test-customer-08@example.com;+4179000008;Teststrasse;8;3001;Bern;Switzerland
-20d316b6-a6ad-52b9-89ed-9ce47bf1dce4;Emma Muster 9;test-customer-09@example.com;+4179000009;Teststrasse;9;4001;Basel;Switzerland
-041df8e4-eb5b-519b-b0ea-0c13220bad94;Luca Muster 10;test-customer-10@example.com;+4179000010;Teststrasse;10;6002;Luzern;Switzerland
-464ca25e-14a3-5023-a977-470bd8ec4c2c;Sofia Muster 11;test-customer-11@example.com;+4179000011;Teststrasse;11;1201;Geneva;Switzerland
-a258be89-5ac6-58e3-b885-6aa18b80e12a;Jonas Muster 12;test-customer-12@example.com;+4179000012;Teststrasse;12;9001;St. Gallen;Switzerland
-2d67447c-554f-59ac-8e7a-5d9b960713a0;Mia Muster 13;test-customer-13@example.com;+4179000013;Teststrasse;13;8001;Zurich;Switzerland
-b4c1eb9f-cd5e-5e39-9cc8-e3b66a04f16e;Finn Muster 14;test-customer-14@example.com;+4179000014;Teststrasse;14;3001;Bern;Switzerland
-8b64401d-2e26-5220-80a1-a952beee0c09;Anna Muster 15;test-customer-15@example.com;+4179000015;Teststrasse;15;4001;Basel;Switzerland
-6d1b724e-e962-5584-b182-d5c23b03a0ad;Theo Muster 16;test-customer-16@example.com;+4179000016;Teststrasse;16;6002;Luzern;Switzerland
-aea7d560-90d2-5ca2-bd9a-75a808b11ebf;Zoe Muster 17;test-customer-17@example.com;+4179000017;Teststrasse;17;1201;Geneva;Switzerland
-48ea6634-6b6c-5ef5-bf0d-5c0b364daa87;David Muster 18;test-customer-18@example.com;+4179000018;Teststrasse;18;9001;St. Gallen;Switzerland
-09c07429-5f81-56a3-ac15-eb2bfb5fe650;Lara Muster 19;test-customer-19@example.com;+4179000019;Teststrasse;19;8001;Zurich;Switzerland
-27d7097b-f288-507f-8b2f-8c2f4ca0a465;Nico Muster 20;test-customer-20@example.com;+4179000020;Teststrasse;20;3001;Bern;Switzerland
-280687c3-e9a2-5f06-b127-d36de6729cb3;Alex Beispiel 21;test-customer-21@example.com;+4179000021;Teststrasse;21;4001;Basel;Switzerland
-097f3f90-6d25-54a6-a26f-4f2f518323dd;Mira Beispiel 22;test-customer-22@example.com;+4179000022;Teststrasse;22;6002;Luzern;Switzerland
-3e4d9800-a13e-571b-8bf0-6c02317ef720;Noah Beispiel 23;test-customer-23@example.com;+4179000023;Teststrasse;23;1201;Geneva;Switzerland
-fb9af00e-434f-5652-ada9-42c385134633;Lina Beispiel 24;test-customer-24@example.com;+4179000024;Teststrasse;24;9001;St. Gallen;Switzerland
-aa854955-a3f2-5d65-a6fe-3fbd168270b8;Elio Beispiel 25;test-customer-25@example.com;+4179000025;Teststrasse;25;8001;Zurich;Switzerland
-f2d18ee1-ae5d-5a9f-a43b-15e47c55003b;Nora Beispiel 26;test-customer-26@example.com;+4179000026;Teststrasse;26;3001;Bern;Switzerland
-49c18d13-3008-5721-856a-a257e39e6d45;Lea Beispiel 27;test-customer-27@example.com;+4179000027;Teststrasse;27;4001;Basel;Switzerland
-2f531615-1c0e-58cf-b83a-21814c63680f;Milan Beispiel 28;test-customer-28@example.com;+4179000028;Teststrasse;28;6002;Luzern;Switzerland
-c938604c-ef53-5f6d-b5b5-6f3593403831;Emma Beispiel 29;test-customer-29@example.com;+4179000029;Teststrasse;29;1201;Geneva;Switzerland
-24f112e9-f8fc-54d1-baaa-6dd72d5972e6;Luca Beispiel 30;test-customer-30@example.com;+4179000030;Teststrasse;30;9001;St. Gallen;Switzerland
-e99556fc-f753-50ca-b47b-eab588c26454;Sofia Beispiel 31;test-customer-31@example.com;+4179000031;Teststrasse;31;8001;Zurich;Switzerland
-932c0c8d-db75-5eaa-bdd6-7dba7b97cb6e;Jonas Beispiel 32;test-customer-32@example.com;+4179000032;Teststrasse;32;3001;Bern;Switzerland
-f3b8ec0a-1ccc-5ff1-aa27-8559c6510808;Mia Beispiel 33;test-customer-33@example.com;+4179000033;Teststrasse;33;4001;Basel;Switzerland
-efaf624f-7645-5589-b295-a78dce03c977;Finn Beispiel 34;test-customer-34@example.com;+4179000034;Teststrasse;34;6002;Luzern;Switzerland
-154f4e2a-c63a-59e2-86ac-58cfbed692e3;Anna Beispiel 35;test-customer-35@example.com;+4179000035;Teststrasse;35;1201;Geneva;Switzerland
-38ff06e6-429c-5cf0-b210-b4acbdd8cc52;Theo Beispiel 36;test-customer-36@example.com;+4179000036;Teststrasse;36;9001;St. Gallen;Switzerland
-d248bacf-2240-5c94-b218-c3469bd49570;Zoe Beispiel 37;test-customer-37@example.com;+4179000037;Teststrasse;37;8001;Zurich;Switzerland
-87fdbaff-f5fb-5d63-b29d-d2f04b8929d5;David Beispiel 38;test-customer-38@example.com;+4179000038;Teststrasse;38;3001;Bern;Switzerland
-c8331717-8bbd-59a7-807e-febc0883a1fe;Lara Beispiel 39;test-customer-39@example.com;+4179000039;Teststrasse;39;4001;Basel;Switzerland
-edaeb81f-a599-559f-9e0f-e0ea706b8b69;Nico Beispiel 40;test-customer-40@example.com;+4179000040;Teststrasse;40;6002;Luzern;Switzerland
-316b60c2-7a63-563d-b49a-2c4c19fd5072;Alex Demo 41;test-customer-41@example.com;+4179000041;Teststrasse;41;1201;Geneva;Switzerland
-0b186973-e626-5f92-ac47-1973aeea0026;Mira Demo 42;test-customer-42@example.com;+4179000042;Teststrasse;42;9001;St. Gallen;Switzerland
-ac447faf-d7d2-5f48-b472-f29675f5f65a;Noah Demo 43;test-customer-43@example.com;+4179000043;Teststrasse;43;8001;Zurich;Switzerland
-451b5d93-db77-5476-95be-0a53624f2ef8;Lina Demo 44;test-customer-44@example.com;+4179000044;Teststrasse;44;3001;Bern;Switzerland
-6cfe396d-e9c9-5d7e-9ad1-87a7d7220ad2;Elio Demo 45;test-customer-45@example.com;+4179000045;Teststrasse;45;4001;Basel;Switzerland
-c5cc7dcc-0449-5323-9ff5-a0491c7d8c4b;Nora Demo 46;test-customer-46@example.com;+4179000046;Teststrasse;46;6002;Luzern;Switzerland
-a62dfc0b-1a7f-5373-8d5b-d983edffa38a;Lea Demo 47;test-customer-47@example.com;+4179000047;Teststrasse;47;1201;Geneva;Switzerland
-7c3a4db5-cdcd-5366-b906-21fdd73000d7;Milan Demo 48;test-customer-48@example.com;+4179000048;Teststrasse;48;9001;St. Gallen;Switzerland
-baf5e130-020e-588a-a0c8-a37c153010cb;Emma Demo 49;test-customer-49@example.com;+4179000049;Teststrasse;49;8001;Zurich;Switzerland
-bf7768ae-1a71-5023-b6d6-f520dc82aec4;Luca Demo 50;test-customer-50@example.com;+4179000050;Teststrasse;50;3001;Bern;Switzerland
-5edda9a6-09ac-5365-9211-43ec69716f00;Sofia Demo 51;test-customer-51@example.com;+4179000051;Teststrasse;51;4001;Basel;Switzerland
-78845c17-d930-57e9-9aa2-43eaefc09a40;Jonas Demo 52;test-customer-52@example.com;+4179000052;Teststrasse;52;6002;Luzern;Switzerland
-dab8651d-dbe4-5dd2-83ba-1255003b0f96;Mia Demo 53;test-customer-53@example.com;+4179000053;Teststrasse;53;1201;Geneva;Switzerland
-3db6f047-17da-5b44-8a18-10a5ed63669a;Finn Demo 54;test-customer-54@example.com;+4179000054;Teststrasse;54;9001;St. Gallen;Switzerland
-915f7513-c1f9-5a50-aa79-4cfc5ecdd077;Anna Demo 55;test-customer-55@example.com;+4179000055;Teststrasse;55;8001;Zurich;Switzerland
-2c7ed301-94a6-5c2b-84fa-fd036c201ab8;Theo Demo 56;test-customer-56@example.com;+4179000056;Teststrasse;56;3001;Bern;Switzerland
-c1446447-8848-5daf-b46d-852eab288116;Zoe Demo 57;test-customer-57@example.com;+4179000057;Teststrasse;57;4001;Basel;Switzerland
-f43caba1-fecd-5d5a-b053-97af3718d9f4;David Demo 58;test-customer-58@example.com;+4179000058;Teststrasse;58;6002;Luzern;Switzerland
-8cb47b0b-86c7-5741-80c7-82232c8e6fb1;Lara Demo 59;test-customer-59@example.com;+4179000059;Teststrasse;59;1201;Geneva;Switzerland
-52ae18fa-d958-53c1-9f41-c28408771656;Nico Demo 60;test-customer-60@example.com;+4179000060;Teststrasse;60;9001;St. Gallen;Switzerland
+id;name;email;phone;street;buildingNumber;postalCode;city;country;defaultRate
+b708bb3d-1c90-4e61-9718-cd5e715a8338;Igrid Hofstadter;igrid@gmail.com;+41761234455;Test;1;8005;Zurich;Switzerland;40
+779d70f1-cf8d-525c-b5ec-777597de9272;Alex Muster 1;test-customer-01@example.com;+4179000001;Teststrasse;1;8001;Zurich;Switzerland;40
+ccdb692c-7515-512f-b81b-367c315a2174;Mira Muster 2;test-customer-02@example.com;+4179000002;Teststrasse;2;3001;Bern;Switzerland;
+0803596d-e792-5372-94bc-03dc2d6dcff6;Noah Muster 3;test-customer-03@example.com;+4179000003;Teststrasse;3;4001;Basel;Switzerland;
+65296771-f486-56fa-a73d-5484a619914d;Lina Muster 4;test-customer-04@example.com;+4179000004;Teststrasse;4;6002;Luzern;Switzerland;
+71950512-c8e9-5cc8-96a9-3cf8137411ac;Elio Muster 5;test-customer-05@example.com;+4179000005;Teststrasse;5;1201;Geneva;Switzerland;
+4156f6e6-1b3f-5f3f-87f1-7998d0a8c431;Nora Muster 6;test-customer-06@example.com;+4179000006;Teststrasse;6;9001;St. Gallen;Switzerland;
+0442d006-6748-5358-bc00-f208140d6736;Lea Muster 7;test-customer-07@example.com;+4179000007;Teststrasse;7;8001;Zurich;Switzerland;
+c7b2288a-5c74-53c2-8043-4f2d1d101504;Milan Muster 8;test-customer-08@example.com;+4179000008;Teststrasse;8;3001;Bern;Switzerland;
+20d316b6-a6ad-52b9-89ed-9ce47bf1dce4;Emma Muster 9;test-customer-09@example.com;+4179000009;Teststrasse;9;4001;Basel;Switzerland;
+041df8e4-eb5b-519b-b0ea-0c13220bad94;Luca Muster 10;test-customer-10@example.com;+4179000010;Teststrasse;10;6002;Luzern;Switzerland;
+464ca25e-14a3-5023-a977-470bd8ec4c2c;Sofia Muster 11;test-customer-11@example.com;+4179000011;Teststrasse;11;1201;Geneva;Switzerland;
+a258be89-5ac6-58e3-b885-6aa18b80e12a;Jonas Muster 12;test-customer-12@example.com;+4179000012;Teststrasse;12;9001;St. Gallen;Switzerland;
+2d67447c-554f-59ac-8e7a-5d9b960713a0;Mia Muster 13;test-customer-13@example.com;+4179000013;Teststrasse;13;8001;Zurich;Switzerland;
+b4c1eb9f-cd5e-5e39-9cc8-e3b66a04f16e;Finn Muster 14;test-customer-14@example.com;+4179000014;Teststrasse;14;3001;Bern;Switzerland;
+8b64401d-2e26-5220-80a1-a952beee0c09;Anna Muster 15;test-customer-15@example.com;+4179000015;Teststrasse;15;4001;Basel;Switzerland;
+6d1b724e-e962-5584-b182-d5c23b03a0ad;Theo Muster 16;test-customer-16@example.com;+4179000016;Teststrasse;16;6002;Luzern;Switzerland;
+aea7d560-90d2-5ca2-bd9a-75a808b11ebf;Zoe Muster 17;test-customer-17@example.com;+4179000017;Teststrasse;17;1201;Geneva;Switzerland;
+48ea6634-6b6c-5ef5-bf0d-5c0b364daa87;David Muster 18;test-customer-18@example.com;+4179000018;Teststrasse;18;9001;St. Gallen;Switzerland;
+09c07429-5f81-56a3-ac15-eb2bfb5fe650;Lara Muster 19;test-customer-19@example.com;+4179000019;Teststrasse;19;8001;Zurich;Switzerland;
+27d7097b-f288-507f-8b2f-8c2f4ca0a465;Nico Muster 20;test-customer-20@example.com;+4179000020;Teststrasse;20;3001;Bern;Switzerland;
+280687c3-e9a2-5f06-b127-d36de6729cb3;Alex Beispiel 21;test-customer-21@example.com;+4179000021;Teststrasse;21;4001;Basel;Switzerland;
+097f3f90-6d25-54a6-a26f-4f2f518323dd;Mira Beispiel 22;test-customer-22@example.com;+4179000022;Teststrasse;22;6002;Luzern;Switzerland;
+3e4d9800-a13e-571b-8bf0-6c02317ef720;Noah Beispiel 23;test-customer-23@example.com;+4179000023;Teststrasse;23;1201;Geneva;Switzerland;
+fb9af00e-434f-5652-ada9-42c385134633;Lina Beispiel 24;test-customer-24@example.com;+4179000024;Teststrasse;24;9001;St. Gallen;Switzerland;
+aa854955-a3f2-5d65-a6fe-3fbd168270b8;Elio Beispiel 25;test-customer-25@example.com;+4179000025;Teststrasse;25;8001;Zurich;Switzerland;
+f2d18ee1-ae5d-5a9f-a43b-15e47c55003b;Nora Beispiel 26;test-customer-26@example.com;+4179000026;Teststrasse;26;3001;Bern;Switzerland;
+49c18d13-3008-5721-856a-a257e39e6d45;Lea Beispiel 27;test-customer-27@example.com;+4179000027;Teststrasse;27;4001;Basel;Switzerland;
+2f531615-1c0e-58cf-b83a-21814c63680f;Milan Beispiel 28;test-customer-28@example.com;+4179000028;Teststrasse;28;6002;Luzern;Switzerland;
+c938604c-ef53-5f6d-b5b5-6f3593403831;Emma Beispiel 29;test-customer-29@example.com;+4179000029;Teststrasse;29;1201;Geneva;Switzerland;
+24f112e9-f8fc-54d1-baaa-6dd72d5972e6;Luca Beispiel 30;test-customer-30@example.com;+4179000030;Teststrasse;30;9001;St. Gallen;Switzerland;
+e99556fc-f753-50ca-b47b-eab588c26454;Sofia Beispiel 31;test-customer-31@example.com;+4179000031;Teststrasse;31;8001;Zurich;Switzerland;
+932c0c8d-db75-5eaa-bdd6-7dba7b97cb6e;Jonas Beispiel 32;test-customer-32@example.com;+4179000032;Teststrasse;32;3001;Bern;Switzerland;
+f3b8ec0a-1ccc-5ff1-aa27-8559c6510808;Mia Beispiel 33;test-customer-33@example.com;+4179000033;Teststrasse;33;4001;Basel;Switzerland;
+efaf624f-7645-5589-b295-a78dce03c977;Finn Beispiel 34;test-customer-34@example.com;+4179000034;Teststrasse;34;6002;Luzern;Switzerland;
+154f4e2a-c63a-59e2-86ac-58cfbed692e3;Anna Beispiel 35;test-customer-35@example.com;+4179000035;Teststrasse;35;1201;Geneva;Switzerland;
+38ff06e6-429c-5cf0-b210-b4acbdd8cc52;Theo Beispiel 36;test-customer-36@example.com;+4179000036;Teststrasse;36;9001;St. Gallen;Switzerland;
+d248bacf-2240-5c94-b218-c3469bd49570;Zoe Beispiel 37;test-customer-37@example.com;+4179000037;Teststrasse;37;8001;Zurich;Switzerland;
+87fdbaff-f5fb-5d63-b29d-d2f04b8929d5;David Beispiel 38;test-customer-38@example.com;+4179000038;Teststrasse;38;3001;Bern;Switzerland;
+c8331717-8bbd-59a7-807e-febc0883a1fe;Lara Beispiel 39;test-customer-39@example.com;+4179000039;Teststrasse;39;4001;Basel;Switzerland;
+edaeb81f-a599-559f-9e0f-e0ea706b8b69;Nico Beispiel 40;test-customer-40@example.com;+4179000040;Teststrasse;40;6002;Luzern;Switzerland;
+316b60c2-7a63-563d-b49a-2c4c19fd5072;Alex Demo 41;test-customer-41@example.com;+4179000041;Teststrasse;41;1201;Geneva;Switzerland;
+0b186973-e626-5f92-ac47-1973aeea0026;Mira Demo 42;test-customer-42@example.com;+4179000042;Teststrasse;42;9001;St. Gallen;Switzerland;
+ac447faf-d7d2-5f48-b472-f29675f5f65a;Noah Demo 43;test-customer-43@example.com;+4179000043;Teststrasse;43;8001;Zurich;Switzerland;
+451b5d93-db77-5476-95be-0a53624f2ef8;Lina Demo 44;test-customer-44@example.com;+4179000044;Teststrasse;44;3001;Bern;Switzerland;
+6cfe396d-e9c9-5d7e-9ad1-87a7d7220ad2;Elio Demo 45;test-customer-45@example.com;+4179000045;Teststrasse;45;4001;Basel;Switzerland;
+c5cc7dcc-0449-5323-9ff5-a0491c7d8c4b;Nora Demo 46;test-customer-46@example.com;+4179000046;Teststrasse;46;6002;Luzern;Switzerland;
+a62dfc0b-1a7f-5373-8d5b-d983edffa38a;Lea Demo 47;test-customer-47@example.com;+4179000047;Teststrasse;47;1201;Geneva;Switzerland;
+7c3a4db5-cdcd-5366-b906-21fdd73000d7;Milan Demo 48;test-customer-48@example.com;+4179000048;Teststrasse;48;9001;St. Gallen;Switzerland;
+baf5e130-020e-588a-a0c8-a37c153010cb;Emma Demo 49;test-customer-49@example.com;+4179000049;Teststrasse;49;8001;Zurich;Switzerland;
+bf7768ae-1a71-5023-b6d6-f520dc82aec4;Luca Demo 50;test-customer-50@example.com;+4179000050;Teststrasse;50;3001;Bern;Switzerland;
+5edda9a6-09ac-5365-9211-43ec69716f00;Sofia Demo 51;test-customer-51@example.com;+4179000051;Teststrasse;51;4001;Basel;Switzerland;
+78845c17-d930-57e9-9aa2-43eaefc09a40;Jonas Demo 52;test-customer-52@example.com;+4179000052;Teststrasse;52;6002;Luzern;Switzerland;
+dab8651d-dbe4-5dd2-83ba-1255003b0f96;Mia Demo 53;test-customer-53@example.com;+4179000053;Teststrasse;53;1201;Geneva;Switzerland;
+3db6f047-17da-5b44-8a18-10a5ed63669a;Finn Demo 54;test-customer-54@example.com;+4179000054;Teststrasse;54;9001;St. Gallen;Switzerland;
+915f7513-c1f9-5a50-aa79-4cfc5ecdd077;Anna Demo 55;test-customer-55@example.com;+4179000055;Teststrasse;55;8001;Zurich;Switzerland;
+2c7ed301-94a6-5c2b-84fa-fd036c201ab8;Theo Demo 56;test-customer-56@example.com;+4179000056;Teststrasse;56;3001;Bern;Switzerland;
+c1446447-8848-5daf-b46d-852eab288116;Zoe Demo 57;test-customer-57@example.com;+4179000057;Teststrasse;57;4001;Basel;Switzerland;
+f43caba1-fecd-5d5a-b053-97af3718d9f4;David Demo 58;test-customer-58@example.com;+4179000058;Teststrasse;58;6002;Luzern;Switzerland;
+8cb47b0b-86c7-5741-80c7-82232c8e6fb1;Lara Demo 59;test-customer-59@example.com;+4179000059;Teststrasse;59;1201;Geneva;Switzerland;
+52ae18fa-d958-53c1-9f41-c28408771656;Nico Demo 60;test-customer-60@example.com;+4179000060;Teststrasse;60;9001;St. Gallen;Switzerland;

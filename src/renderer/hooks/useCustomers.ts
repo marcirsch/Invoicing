@@ -3,6 +3,8 @@ import type { Customer } from '../../shared/domain/customer';
 
 export function useCustomers() {
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [requiresDefaultRateMigration, setRequiresDefaultRateMigration] =
+    useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -16,8 +18,12 @@ export function useCustomers() {
     setConflict(false);
     setDialectAmbiguous(false);
     const result = await window.invoicing.loadCustomers(delimiter);
-    if (result.ok) setCustomers(result.value);
-    else {
+    if (result.ok) {
+      setCustomers(result.value.customers);
+      setRequiresDefaultRateMigration(
+        result.value.requiresDefaultRateMigration,
+      );
+    } else {
       setError(result.error.message);
       setErrorCode(result.error.code);
       setDialectAmbiguous(result.error.code === 'dialect_ambiguous');
@@ -31,8 +37,12 @@ export function useCustomers() {
     setErrorCode(null);
     setConflict(false);
     const result = await window.invoicing.reloadCustomers();
-    if (result.ok) setCustomers(result.value);
-    else {
+    if (result.ok) {
+      setCustomers(result.value.customers);
+      setRequiresDefaultRateMigration(
+        result.value.requiresDefaultRateMigration,
+      );
+    } else {
       setError(result.error.message);
       setErrorCode(result.error.code);
     }
@@ -47,8 +57,12 @@ export function useCustomers() {
     setError(null);
     setErrorCode(null);
     const result = await window.invoicing.saveCustomer(customer);
-    if (result.ok) setCustomers(result.value);
-    else {
+    if (result.ok) {
+      setCustomers(result.value.customers);
+      setRequiresDefaultRateMigration(
+        result.value.requiresDefaultRateMigration,
+      );
+    } else {
       setError(result.error.message);
       setErrorCode(result.error.code);
       setConflict(result.error.code === 'conflict');
@@ -60,16 +74,34 @@ export function useCustomers() {
     setError(null);
     setErrorCode(null);
     const result = await window.invoicing.deleteCustomer(id);
-    if (result.ok) setCustomers(result.value);
-    else {
+    if (result.ok) {
+      setCustomers(result.value.customers);
+      setRequiresDefaultRateMigration(
+        result.value.requiresDefaultRateMigration,
+      );
+    } else {
       setError(result.error.message);
       setErrorCode(result.error.code);
       setConflict(result.error.code === 'conflict');
     }
     return result.ok;
   }, []);
+  const migrateDefaultRate = useCallback(async () => {
+    setSaving(true);
+    setError(null);
+    const result = await window.invoicing.migrateCustomerDefaultRate();
+    if (result.ok) {
+      setCustomers(result.value.customers);
+      setRequiresDefaultRateMigration(
+        result.value.requiresDefaultRateMigration,
+      );
+    } else setError(result.error.message);
+    setSaving(false);
+    return result.ok;
+  }, []);
   return {
     customers,
+    requiresDefaultRateMigration,
     loading,
     saving,
     error,
@@ -83,5 +115,6 @@ export function useCustomers() {
     reload,
     save,
     remove,
+    migrateDefaultRate,
   };
 }

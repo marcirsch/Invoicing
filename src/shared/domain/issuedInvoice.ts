@@ -6,6 +6,8 @@ import type {
 import type { Customer } from './customer';
 import type { CompanySettings } from './companySettings';
 
+export type IssuedInvoiceLineItem = Omit<InvoiceLineItem, 'rateManuallyEdited'>;
+
 /** Immutable values captured when an invoice is issued. Monetary values are cents. */
 export interface IssuedInvoice {
   schemaVersion: 1;
@@ -19,7 +21,7 @@ export interface IssuedInvoice {
   currency: InvoiceCurrency;
   sender: CompanySettings;
   recipient: Customer;
-  lines: InvoiceLineItem[];
+  lines: IssuedInvoiceLineItem[];
   lineTotalsCents: string[];
   totalCents: string;
   template: InvoiceTemplate;

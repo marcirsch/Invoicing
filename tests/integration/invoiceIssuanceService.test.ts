@@ -46,7 +46,10 @@ describe('InvoiceIssuanceService', () => {
       service.issue(fixture.draft, undefined, null, fixture.transactionId),
     ).rejects.toThrow('Renderer failed');
 
-    await expect(fixture.drafts.load()).resolves.toEqual(fixture.draft);
+    await expect(fixture.drafts.load()).resolves.toMatchObject({
+      ...fixture.draft,
+      lines: [{ ...fixture.draft.lines[0], rateManuallyEdited: true }],
+    });
     await expect(fixture.archive.list()).resolves.toEqual([]);
     await expect(fixture.settings.load()).resolves.toMatchObject({
       nextSequence: 1,
@@ -81,6 +84,7 @@ describe('InvoiceIssuanceService', () => {
 
     expect(retry).toEqual(first);
     expect(first.lines[0]?.serviceDate).toBe(fixture.draft.invoiceDate);
+    expect(first.lines[0]).not.toHaveProperty('rateManuallyEdited');
     expect(renderedDate).toBe(fixture.draft.invoiceDate);
     expect(await fixture.archive.list()).toHaveLength(1);
     await expect(fixture.drafts.load()).resolves.toBeNull();
@@ -110,6 +114,7 @@ async function createFixture() {
       name: 'Kunde',
       email: '',
       phone: '',
+      defaultRate: '',
       address: {
         street: 'B',
         buildingNumber: '2',

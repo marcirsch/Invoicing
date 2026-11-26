@@ -2,6 +2,10 @@ import { z } from 'zod';
 import { invoiceDraftSchema } from './invoiceValidation';
 import type { InvoiceDraft } from '../domain/invoice';
 
+const issuedLinesSchema = invoiceDraftSchema.shape.lines.element.omit({
+  rateManuallyEdited: true,
+});
+
 export const issuedInvoiceSchema = z.object({
   schemaVersion: z.literal(1),
   id: z.string().uuid(),
@@ -14,7 +18,7 @@ export const issuedInvoiceSchema = z.object({
   currency: z.enum(['CHF', 'EUR']),
   sender: invoiceDraftSchema.shape.sender,
   recipient: invoiceDraftSchema.shape.customer.unwrap(),
-  lines: invoiceDraftSchema.shape.lines,
+  lines: issuedLinesSchema.array().max(500),
   lineTotalsCents: z.array(z.string().regex(/^\d+$/)),
   totalCents: z.string().regex(/^\d+$/),
   template: z.enum(['classic', 'simple']),

@@ -13,6 +13,7 @@ const emptyCustomer = (): Customer => ({
   name: '',
   email: '',
   phone: '',
+  defaultRate: '',
   address: {
     street: '',
     buildingNumber: '',
@@ -60,7 +61,7 @@ export function CustomerForm({
           id={`customer-${path}`}
           type={type}
           value={value}
-          required
+          required={path !== 'defaultRate'}
           aria-invalid={Boolean(errors[errorKey])}
           aria-describedby={
             errors[errorKey] ? `customer-${path}-error` : undefined
@@ -108,6 +109,12 @@ export function CustomerForm({
           customer.phone,
           (value) => set('phone', value),
           'tel',
+        )}
+        {input(
+          'Default hourly rate (optional)',
+          'defaultRate',
+          customer.defaultRate,
+          (value) => set('defaultRate', value),
         )}
         {input('Street', 'address-street', customer.address.street, (value) =>
           setAddress('street', value),

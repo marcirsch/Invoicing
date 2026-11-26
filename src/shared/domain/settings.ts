@@ -17,5 +17,6 @@ export interface Settings {
   nextSequence: number;
   appearance: 'system' | 'light' | 'dark';
   invoiceFooter: string;
+  useCustomerDefaultRate: boolean;
   serviceTemplate: ServiceTemplate;
 }

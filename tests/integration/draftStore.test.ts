@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -38,7 +38,15 @@ describe('DraftStore', () => {
         bankName: '',
         logoDataUrl: null,
       },
-      lines: [],
+      lines: [
+        {
+          id: '10000000-0000-4000-8000-000000000000',
+          description: '',
+          hours: '',
+          rate: '10',
+          rateManuallyEdited: false,
+        },
+      ],
       template: 'classic',
       notes: '',
       invoiceFooter: '',
@@ -46,6 +54,12 @@ describe('DraftStore', () => {
     };
     await store.save(draft);
     expect(await store.load()).toEqual(draft);
+    const savedPath = path.join(directory, 'invoice-draft.json');
+    const legacy = structuredClone(draft);
+    delete legacy.lines[0]!.rateManuallyEdited;
+    await writeFile(savedPath, JSON.stringify({ version: 1, draft: legacy }));
+    expect((await store.load())?.lines[0]?.rateManuallyEdited).toBe(true);
+    await store.save(draft);
     const editedDraft = { ...draft, suggestedNumber: 'CUSTOM-2025-42' };
     await store.save(editedDraft);
     expect(await store.load()).toEqual(editedDraft);

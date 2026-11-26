@@ -12,6 +12,9 @@ interface Props {
   canInitializeEmptyCsv: boolean;
   onInitializeEmptyCsv(): void;
   onReload(): void;
+  requiresDefaultRateMigration: boolean;
+  onMigrateDefaultRate(): void;
+  saving: boolean;
 }
 export function CustomerList({
   customers,
@@ -25,6 +28,9 @@ export function CustomerList({
   canInitializeEmptyCsv,
   onInitializeEmptyCsv,
   onReload,
+  requiresDefaultRateMigration,
+  onMigrateDefaultRate,
+  saving,
 }: Props): JSX.Element {
   const [query, setQuery] = useState('');
   const visible = useMemo(() => {
@@ -60,7 +66,11 @@ export function CustomerList({
           >
             Reload
           </button>
-          <button type="button" disabled={!csvPath} onClick={onAdd}>
+          <button
+            type="button"
+            disabled={!csvPath || requiresDefaultRateMigration}
+            onClick={onAdd}
+          >
             Add customer
           </button>
         </div>
@@ -73,6 +83,22 @@ export function CustomerList({
           </p>
           <button type="button" onClick={onInitializeEmptyCsv}>
             Initialize empty CSV
+          </button>
+        </div>
+      )}
+      {requiresDefaultRateMigration && (
+        <div className="empty-state" role="status">
+          <p>
+            This customer CSV does not have a defaultRate column. Customers
+            remain available for invoices, but customer changes are disabled
+            until the column is added. A fresh backup will be created first.
+          </p>
+          <button
+            type="button"
+            onClick={onMigrateDefaultRate}
+            disabled={saving || loading}
+          >
+            Add defaultRate column
           </button>
         </div>
       )}
@@ -100,7 +126,11 @@ export function CustomerList({
       ) : customers.length === 0 ? (
         <div className="empty-state">
           <p>This CSV has no customers yet.</p>
-          <button type="button" onClick={onAdd}>
+          <button
+            type="button"
+            disabled={requiresDefaultRateMigration}
+            onClick={onAdd}
+          >
             Add the first customer
           </button>
         </div>
@@ -115,6 +145,7 @@ export function CustomerList({
                 <th scope="col">Email</th>
                 <th scope="col">Phone</th>
                 <th scope="col">City</th>
+                <th scope="col">Default rate</th>
                 <th scope="col">
                   <span className="visually-hidden">Actions</span>
                 </th>
@@ -128,11 +159,17 @@ export function CustomerList({
                   <td>{customer.phone}</td>
                   <td>{customer.address.city}</td>
                   <td>
+                    {customer.defaultRate
+                      ? `${customer.defaultRate} / hour`
+                      : '—'}
+                  </td>
+                  <td>
                     <div className="row-actions">
                       <button
                         type="button"
                         className="secondary"
                         onClick={() => onEdit(customer)}
+                        disabled={requiresDefaultRateMigration}
                         aria-label={`Edit ${customer.name}`}
                       >
                         Edit
@@ -141,6 +178,7 @@ export function CustomerList({
                         type="button"
                         className="danger"
                         onClick={() => onDelete(customer)}
+                        disabled={requiresDefaultRateMigration}
                         aria-label={`Delete ${customer.name}`}
                       >
                         Delete

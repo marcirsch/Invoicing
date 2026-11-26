@@ -109,10 +109,12 @@ export class InvoiceIssuanceService {
         currency: draft.currency,
         sender: structuredClone(draft.sender),
         recipient: structuredClone(draft.customer!),
-        lines: draft.lines.map((line) => ({
-          ...structuredClone(line),
-          serviceDate: line.serviceDate ?? draft.invoiceDate,
-        })),
+        lines: draft.lines.map(
+          ({ rateManuallyEdited: _rateManuallyEdited, ...line }) => ({
+            ...structuredClone(line),
+            serviceDate: line.serviceDate ?? draft.invoiceDate,
+          }),
+        ),
         lineTotalsCents: lineTotals,
         totalCents: validation.totalCents,
         template: draft.template,

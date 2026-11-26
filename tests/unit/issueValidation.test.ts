@@ -14,6 +14,7 @@ const draft: InvoiceDraft = {
     name: 'Kunde',
     email: '',
     phone: '',
+    defaultRate: '',
     address: {
       street: 'Dorfstrasse',
       buildingNumber: '1',

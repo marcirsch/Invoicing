@@ -4,6 +4,7 @@ import {
   createServiceLine,
   duplicateServiceLine,
   moveServiceLine,
+  refreshUntouchedRatesForCustomer,
 } from '../../src/renderer/invoice/serviceLineActions';
 
 const lines: InvoiceLineItem[] = [
@@ -54,6 +55,7 @@ describe('createServiceLine', () => {
       hours: '1.5',
       rate: '180.00',
       serviceDate: '2026-10-25',
+      rateManuallyEdited: false,
     });
     expect(created.id).not.toBe(lines[0]?.id);
     expect(lines[0]).toEqual(original);
@@ -70,6 +72,7 @@ describe('createServiceLine', () => {
       hours: '4.5',
       rate: '180.00',
       serviceDate: '2026-10-02',
+      rateManuallyEdited: false,
     });
   });
 
@@ -82,7 +85,67 @@ describe('createServiceLine', () => {
       hours: '',
       rate: '',
       serviceDate: '2026-10-25',
+      rateManuallyEdited: false,
     });
+  });
+
+  it('selects customer or template rate independently of template description and hours', () => {
+    const customerMode = createServiceLine(
+      'customer-row',
+      null,
+      undefined,
+      '2026-10-25',
+      '2026-10-25',
+      {
+        useCustomerDefaultRate: true,
+        customerRate: '240',
+        templateRate: '180',
+      },
+    );
+    const customMode = createServiceLine(
+      'custom-row',
+      template,
+      undefined,
+      '2026-10-25',
+      '2026-10-25',
+      {
+        useCustomerDefaultRate: false,
+        customerRate: '240',
+        templateRate: '175',
+      },
+    );
+    expect(customerMode.rate).toBe('240');
+    expect(customMode).toMatchObject({
+      description: 'Changed later',
+      hours: '1.5',
+      rate: '175',
+    });
+  });
+});
+
+describe('refreshUntouchedRatesForCustomer', () => {
+  const rows = [
+    { ...lines[0]!, rateManuallyEdited: false },
+    { ...lines[1]!, rateManuallyEdited: true },
+    { ...lines[1]! },
+  ];
+  it('updates only explicitly unedited rows on an actual customer change', () => {
+    expect(
+      refreshUntouchedRatesForCustomer(rows, 'a', 'b', '220', true).map(
+        (line) => line.rate,
+      ),
+    ).toEqual(['220', '160', '160']);
+  });
+  it('clears unedited rates, leaves legacy protected rows, and ignores custom or same-customer changes', () => {
+    expect(
+      refreshUntouchedRatesForCustomer(rows, 'a', 'b', '', true)[0]?.rate,
+    ).toBe('');
+    expect(refreshUntouchedRatesForCustomer(rows, 'a', 'b', '220', false)).toBe(
+      rows,
+    );
+    expect(refreshUntouchedRatesForCustomer(rows, 'a', 'a', '220', true)).toBe(
+      rows,
+    );
   });
 });
 

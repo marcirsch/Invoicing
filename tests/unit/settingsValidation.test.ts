@@ -30,6 +30,7 @@ describe('settings validation', () => {
       logoDataUrl: null,
     });
     expect(result.invoiceFooter).toBe('');
+    expect(result.useCustomerDefaultRate).toBe(false);
     expect(result.serviceTemplate).toEqual({
       enabled: false,
       description: '',
@@ -127,8 +128,10 @@ describe('settings validation', () => {
     delete (legacy.company as Record<string, unknown>).bankName;
     delete (legacy.company as Record<string, unknown>).logoDataUrl;
     delete legacy.invoiceFooter;
+    delete legacy.useCustomerDefaultRate;
     delete legacy.serviceTemplate;
     const parsed = settingsBaseSchema.parse(legacy);
+    expect(parsed.useCustomerDefaultRate).toBe(false);
     expect(parsed.csvPath).toBe(complete.csvPath);
     expect(parsed.company.website).toBe('');
     expect(parsed.company.logoDataUrl).toBeNull();

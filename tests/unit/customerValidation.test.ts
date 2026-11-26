@@ -16,7 +16,10 @@ const customer = {
 };
 describe('customer validation', () => {
   it('preserves text identifiers, Unicode, phone prefixes, and leading zeroes', () => {
-    expect(customerSchema.parse(customer)).toEqual(customer);
+    expect(customerSchema.parse(customer)).toEqual({
+      ...customer,
+      defaultRate: '',
+    });
   });
   it('rejects each missing required value and invalid email', () => {
     for (const invalid of [
@@ -32,4 +35,20 @@ describe('customer validation', () => {
       customerSchema.parse({ ...customer, name: '  A. Example  ' }).name,
     ).toBe('  A. Example  ');
   });
+  it.each(['', '0', '125.50', '1000000'])(
+    'accepts default rate %j',
+    (defaultRate) => {
+      expect(
+        customerSchema.parse({ ...customer, defaultRate }).defaultRate,
+      ).toBe(defaultRate);
+    },
+  );
+  it.each(['-1', '1000000.01', '1e3', '1234567890123456789012345'])(
+    'rejects invalid default rate %j',
+    (defaultRate) => {
+      expect(
+        customerSchema.safeParse({ ...customer, defaultRate }).success,
+      ).toBe(false);
+    },
+  );
 });

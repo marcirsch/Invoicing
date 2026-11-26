@@ -30,6 +30,7 @@ function customer(id = '001') {
     name: 'Élodie 李',
     email: 'elodie@example.ch',
     phone: '+41 79 123',
+    defaultRate: '',
     address: {
       street: 'Rue du Lac',
       buildingNumber: '02',
@@ -46,7 +47,11 @@ describe('CustomerCsvService', () => {
     const service = new CustomerCsvService();
     const loaded = await service.load(file);
     expect(loaded[0]?.name).toBe('Élodie 李');
+    expect(loaded[0]?.defaultRate).toBe('');
+    expect(service.requiresDefaultRateMigration).toBe(true);
     expect(loaded[0]?.address.postalCode).toBe('0123');
+    await service.migrateDefaultRate();
+    expect(service.requiresDefaultRateMigration).toBe(false);
     await service.save({
       ...customer(),
       address: { ...customer().address, city: 'Lausanne' },
@@ -68,7 +73,7 @@ describe('CustomerCsvService', () => {
     await service.delete('003');
     saved = await readFile(file, 'utf8');
     expect(saved).not.toContain('003;');
-    expect(saved.startsWith(`${headers}\r\n`)).toBe(true);
+    expect(saved.startsWith(`${headers};defaultRate\r\n`)).toBe(true);
   });
   it('creates and reloads a standard header-only customer CSV before adding a customer', async () => {
     const directory = await mkdtemp(path.join(os.tmpdir(), 'invoice-csv-'));
@@ -77,7 +82,7 @@ describe('CustomerCsvService', () => {
     const service = new CustomerCsvService();
     await service.createEmptyFile(file);
     expect(await readFile(file, 'utf8')).toBe(
-      'id;name;email;phone;street;buildingNumber;postalCode;city;country\r\n',
+      'id;name;email;phone;street;buildingNumber;postalCode;city;country;defaultRate\r\n',
     );
     expect(await service.load(file)).toEqual([]);
     await service.save({ ...customer('new-id'), name: 'New customer' });
@@ -90,7 +95,7 @@ describe('CustomerCsvService', () => {
     const service = new CustomerCsvService();
     await service.initializeEmptyFile(file);
     expect(await readFile(file, 'utf8')).toBe(
-      'id;name;email;phone;street;buildingNumber;postalCode;city;country\r\n',
+      'id;name;email;phone;street;buildingNumber;postalCode;city;country;defaultRate\r\n',
     );
     expect(await readFile(`${file}.phase1-backup`, 'utf8')).toBe('');
     expect(await service.load(file)).toEqual([]);
@@ -130,19 +135,24 @@ describe('CustomerCsvService', () => {
     const file = await fixture();
     const service = new CustomerCsvService();
     await service.load(file);
+    await service.migrateDefaultRate();
     await service.save({ ...customer(), name: 'Changed' });
-    expect(await readFile(`${file}.phase1-backup`, 'utf8')).toBe(original);
+    expect(await readFile(`${file}.phase1-backup`, 'utf8')).toContain(
+      'defaultRate',
+    );
   });
   it('rejects content edits and file replacement before writing', async () => {
     const file = await fixture();
     const service = new CustomerCsvService();
     await service.load(file);
+    await service.migrateDefaultRate();
     await writeFile(file, original.replace('Other', 'External'));
     await expect(service.save(customer())).rejects.toThrow(
       /changed outside the app/,
     );
     expect(await readFile(file, 'utf8')).toContain('External');
     await service.load(file);
+    await service.migrateDefaultRate();
     const replacement = `${file}.replacement`;
     await writeFile(replacement, await readFile(file));
     await fs.rename(replacement, file);
@@ -154,6 +164,8 @@ describe('CustomerCsvService', () => {
     const file = await fixture();
     const service = new CustomerCsvService();
     await service.load(file);
+    await service.migrateDefaultRate();
+    const migrated = await readFile(file, 'utf8');
     const rename = vi
       .spyOn(fs, 'rename')
       .mockRejectedValueOnce(new Error('simulated replacement failure'));
@@ -161,6 +173,55 @@ describe('CustomerCsvService', () => {
       service.save({ ...customer(), name: 'Changed' }),
     ).rejects.toThrow('simulated replacement failure');
     rename.mockRestore();
+    expect(await readFile(file, 'utf8')).toBe(migrated);
+  });
+  it('creates a fresh exact-byte backup before appending blank rate cells', async () => {
+    const file = await fixture(original);
+    await writeFile(`${file}.phase1-backup`, 'stale backup');
+    const service = new CustomerCsvService();
+    const customers = await service.load(file);
+    expect(service.requiresDefaultRateMigration).toBe(true);
+    expect(customers.every((item) => item.defaultRate === '')).toBe(true);
+    await service.migrateDefaultRate();
+    const names = await fs.readdir(path.dirname(file));
+    const backupName = names.find((name) => name.endsWith('.backup'));
+    expect(backupName).toBeDefined();
+    expect(
+      await readFile(path.join(path.dirname(file), backupName!), 'utf8'),
+    ).toBe(original);
+    expect(await readFile(`${file}.phase1-backup`, 'utf8')).toBe(
+      'stale backup',
+    );
+    expect(await readFile(file, 'utf8')).toContain(
+      'country;legacyNote;unused;defaultRate',
+    );
+    expect(service.requiresDefaultRateMigration).toBe(false);
+    expect(service.customers().every((item) => item.defaultRate === '')).toBe(
+      true,
+    );
+  });
+  it('blocks customer mutations on an old CSV until migration', async () => {
+    const file = await fixture(original);
+    const service = new CustomerCsvService();
+    await service.load(file);
+    await expect(service.save(customer())).rejects.toThrow(
+      /Add the defaultRate column/,
+    );
+    expect(await readFile(file, 'utf8')).toBe(original);
+  });
+  it('leaves the source unchanged when a fresh migration backup cannot be created', async () => {
+    const file = await fixture(original);
+    const service = new CustomerCsvService();
+    await service.load(file);
+    const originalOpen = fs.open.bind(fs);
+    vi.spyOn(fs, 'open').mockImplementation((target, ...args) =>
+      String(target).endsWith('.backup')
+        ? Promise.reject(new Error('simulated backup failure'))
+        : originalOpen(target, ...args),
+    );
+    await expect(service.migrateDefaultRate()).rejects.toThrow(
+      /backup.*cancelled/,
+    );
     expect(await readFile(file, 'utf8')).toBe(original);
   });
   it('rejects empty, malformed, missing-header, duplicate-id, and non-UTF-8 files without discarding the loaded source', async () => {

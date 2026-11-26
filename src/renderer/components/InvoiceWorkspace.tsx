@@ -849,7 +849,11 @@ function InvoiceWorkspaceContent({
                           onChange({
                             lines: draft.lines.map((item) =>
                               item.id === line.id
-                                ? { ...item, rate: event.target.value }
+                                ? {
+                                    ...item,
+                                    rate: event.target.value,
+                                    rateManuallyEdited: true,
+                                  }
                                 : item,
                             ),
                           })

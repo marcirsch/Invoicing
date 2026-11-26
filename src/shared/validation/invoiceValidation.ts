@@ -13,6 +13,7 @@ const customerSchema = z.object({
   name: z.string(),
   email: z.string(),
   phone: z.string(),
+  defaultRate: z.string().default(''),
   address: addressSchema,
 });
 const companySchema = z.object({
@@ -51,6 +52,7 @@ export const invoiceDraftSchema = z.object({
           .string()
           .refine(isIsoDate, 'Enter a valid service date.')
           .optional(),
+        rateManuallyEdited: z.boolean().default(true),
       }),
     )
     .max(500),

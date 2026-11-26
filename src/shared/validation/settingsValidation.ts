@@ -32,6 +32,7 @@ export const settingsBaseSchema = z.object({
   nextSequence: z.number().int().nonnegative(),
   appearance: z.enum(['system', 'light', 'dark']),
   invoiceFooter: z.string().max(2000).default(''),
+  useCustomerDefaultRate: z.boolean().default(false),
   serviceTemplate: z
     .object({
       enabled: z.boolean().default(false),

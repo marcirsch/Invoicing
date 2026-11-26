@@ -11,6 +11,8 @@ export interface InvoiceLineItem {
   rate: string;
   /** ISO calendar date; optional only for pre-service-date saved records. */
   serviceDate?: string;
+  /** Draft-only marker; legacy rows without it are protected from auto updates. */
+  rateManuallyEdited?: boolean;
 }
 export interface InvoiceDraft {
   id: string;

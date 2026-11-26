@@ -20,7 +20,9 @@ const fields = [
   'postalCode',
   'city',
   'country',
+  'defaultRate',
 ] as const;
+const requiredFields = fields.filter((field) => field !== 'defaultRate');
 const defaultDialect = {
   delimiter: ';',
   lineEnding: '\r\n',
@@ -64,7 +66,7 @@ export class CustomerCsvService {
     const normalizedHeaders = document.headers.map((header) =>
       header.trim().toLowerCase(),
     );
-    const missing = fields.filter(
+    const missing = requiredFields.filter(
       (field) => !normalizedHeaders.includes(field.toLowerCase()),
     );
     if (missing.length)
@@ -194,6 +196,7 @@ export class CustomerCsvService {
         name: cell(row, indexes.name),
         email: cell(row, indexes.email),
         phone: cell(row, indexes.phone),
+        defaultRate: cell(row, indexes.defaultRate),
         address: {
           street: cell(row, indexes.street),
           buildingNumber: cell(row, indexes.buildingNumber),
@@ -205,6 +208,7 @@ export class CustomerCsvService {
   }
 
   async save(input: Customer): Promise<Customer[]> {
+    this.assertRateColumnAvailable();
     const customer = customerSchema.parse(input);
     await this.assertUnchanged();
     const indexes = this.columnIndexes();
@@ -221,6 +225,7 @@ export class CustomerCsvService {
       postalCode: customer.address.postalCode,
       city: customer.address.city,
       country: customer.address.country,
+      defaultRate: customer.defaultRate,
     };
     const row =
       rowIndex < 0
@@ -235,6 +240,7 @@ export class CustomerCsvService {
   }
 
   async delete(id: string): Promise<Customer[]> {
+    this.assertRateColumnAvailable();
     if (!id) throw new Error('Choose a customer to delete.');
     await this.assertUnchanged();
     const indexes = this.columnIndexes();
@@ -250,6 +256,66 @@ export class CustomerCsvService {
   }
 
   customers(): Customer[] {
+    return this.toCustomers();
+  }
+  get requiresDefaultRateMigration(): boolean {
+    return Boolean(
+      this.document &&
+      !this.document.headers.some(
+        (header) => header.trim().toLowerCase() === 'defaultrate',
+      ),
+    );
+  }
+
+  /** Adds the optional rate column after backing up and rechecking the source. */
+  async migrateDefaultRate(): Promise<Customer[]> {
+    if (!this.document || !this.sourcePath)
+      throw new Error('Select a customer CSV file first.');
+    if (!this.requiresDefaultRateMigration) return this.toCustomers();
+    await this.assertUnchanged();
+    const target = this.sourcePath;
+    const original = await fs.readFile(target);
+    const stat = await fs.stat(target);
+    const backup = `${target}.${new Date().toISOString().replace(/[:.]/g, '-')}.${crypto.randomUUID()}.backup`;
+    let backupHandle: Awaited<ReturnType<typeof fs.open>> | undefined;
+    let backupCreated = false;
+    try {
+      backupHandle = await fs.open(backup, 'wx', stat.mode);
+      backupCreated = true;
+      await backupHandle.writeFile(original);
+      await backupHandle.sync();
+    } catch (error) {
+      if (backupCreated)
+        await fs.rm(backup, { force: true }).catch(() => undefined);
+      throw new Error(
+        `Could not create a fresh CSV backup. Migration was cancelled. ${error instanceof Error ? error.message : ''}`.trim(),
+      );
+    } finally {
+      await backupHandle?.close().catch(() => undefined);
+    }
+    const nextDocument: CsvDocument = {
+      ...this.document,
+      headers: [...this.document.headers, 'defaultRate'],
+      rows: this.document.rows.map((row) => [...row, '']),
+    };
+    const output = serializeCsv(nextDocument);
+    const temp = path.join(
+      path.dirname(target),
+      `.${path.basename(target)}.${crypto.randomUUID()}.tmp`,
+    );
+    try {
+      await this.assertUnchanged();
+      await fs.writeFile(temp, output, { encoding: 'utf8', mode: stat.mode });
+      await this.assertUnchanged();
+      await replaceFile(temp, target);
+      const nextStat = await fs.stat(target);
+      this.document = nextDocument;
+      this.fingerprint = hash(Buffer.from(output, 'utf8'));
+      this.identity = { dev: nextStat.dev, ino: nextStat.ino };
+    } catch (error) {
+      await fs.rm(temp, { force: true }).catch(() => undefined);
+      throw error;
+    }
     return this.toCustomers();
   }
   get path(): string | null {
@@ -277,6 +343,11 @@ export class CustomerCsvService {
         'The customer CSV changed outside the app. Reload it before saving; your unsaved changes are still available.',
       );
     }
+  }
+
+  private assertRateColumnAvailable(): void {
+    if (this.requiresDefaultRateMigration)
+      throw new Error('Add the defaultRate column before editing customers.');
   }
 
   private async writeRows(rows: string[][]): Promise<void> {
@@ -331,4 +402,20 @@ function cell(row: string[], index: number): string {
 }
 function hash(input: Uint8Array): string {
   return crypto.createHash('sha256').update(input).digest('hex');
+}
+
+async function replaceFile(temp: string, target: string): Promise<void> {
+  if (process.platform !== 'win32') {
+    await fs.rename(temp, target);
+    return;
+  }
+  const original = `${target}.${crypto.randomUUID()}.old`;
+  await fs.rename(target, original);
+  try {
+    await fs.rename(temp, target);
+    await fs.unlink(original);
+  } catch (error) {
+    await fs.rename(original, target).catch(() => undefined);
+    throw error;
+  }
 }

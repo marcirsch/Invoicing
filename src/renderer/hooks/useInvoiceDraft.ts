@@ -5,7 +5,10 @@ import type { Settings } from '../../shared/domain/settings';
 import { addCalendarDays, localDateToIso } from '../../shared/invoice/dates';
 import { isIsoDate } from '../../shared/invoice/dates';
 import { createInvoiceNumberProposal } from '../../shared/invoice/numbering';
-import { createServiceLine } from '../invoice/serviceLineActions';
+import {
+  createServiceLine,
+  refreshUntouchedRatesForCustomer,
+} from '../invoice/serviceLineActions';
 
 function createDraft(settings: Settings, customers: Customer[]): InvoiceDraft {
   const date = localDateToIso();
@@ -83,6 +86,16 @@ export function useInvoiceDraft(
     setDraft((current) => {
       if (!current) return current;
       const next = { ...current, ...change };
+      if (change.customerId !== undefined) {
+        const customer = change.customer ?? null;
+        next.lines = refreshUntouchedRatesForCustomer(
+          current.lines,
+          current.customerId,
+          change.customerId,
+          customer?.defaultRate ?? '',
+          settings.useCustomerDefaultRate,
+        );
+      }
       if (
         change.invoiceDate !== undefined &&
         change.invoiceDate !== current.invoiceDate &&
@@ -157,6 +170,11 @@ export function useInvoiceDraft(
       previous,
       draft?.invoiceDate ?? '',
       localDateToIso(),
+      {
+        useCustomerDefaultRate: settings.useCustomerDefaultRate,
+        customerRate: draft?.customer?.defaultRate ?? '',
+        templateRate: settings.serviceTemplate.rate,
+      },
     );
     update({ lines: [...(draft?.lines ?? []), line] });
   }

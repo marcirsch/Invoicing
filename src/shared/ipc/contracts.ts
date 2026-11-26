@@ -14,6 +14,10 @@ export interface StructuredError {
 }
 export type Result<T> =
   { ok: true; value: T } | { ok: false; error: StructuredError };
+export interface CustomerLoadResult {
+  customers: Customer[];
+  requiresDefaultRateMigration: boolean;
+}
 export interface IpcApi {
   loadDraft(): Promise<Result<InvoiceDraft | null>>;
   saveDraft(draft: InvoiceDraft): Promise<Result<InvoiceDraft>>;
@@ -27,11 +31,12 @@ export interface IpcApi {
   initializeEmptyCustomerCsv(): Promise<Result<string | null>>;
   selectArchiveFolder(): Promise<Result<string | null>>;
   selectInvoiceLogo(): Promise<Result<string | null>>;
-  loadCustomers(delimiter?: CsvDelimiter): Promise<Result<Customer[]>>;
-  listCustomers(): Promise<Result<Customer[]>>;
-  saveCustomer(customer: Customer): Promise<Result<Customer[]>>;
-  deleteCustomer(id: string): Promise<Result<Customer[]>>;
-  reloadCustomers(): Promise<Result<Customer[]>>;
+  loadCustomers(delimiter?: CsvDelimiter): Promise<Result<CustomerLoadResult>>;
+  listCustomers(): Promise<Result<CustomerLoadResult>>;
+  saveCustomer(customer: Customer): Promise<Result<CustomerLoadResult>>;
+  deleteCustomer(id: string): Promise<Result<CustomerLoadResult>>;
+  reloadCustomers(): Promise<Result<CustomerLoadResult>>;
+  migrateCustomerDefaultRate(): Promise<Result<CustomerLoadResult>>;
   issueInvoice(input: IssueInvoiceInput): Promise<Result<IssuedInvoice>>;
   listInvoices(): Promise<Result<InvoiceArchiveEntry[]>>;
   readInvoice(id: string): Promise<Result<IssuedInvoice>>;

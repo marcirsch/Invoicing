@@ -326,7 +326,8 @@ function MainApp(): JSX.Element {
           onSelectArchive={() => void chooseArchive()}
           onSelectLogo={() => void chooseLogo()}
         />
-      ) : editing !== undefined ? (
+      ) : editing !== undefined &&
+        !customerState.requiresDefaultRateMigration ? (
         <CustomerForm
           initial={editing ?? undefined}
           saving={customerState.saving}
@@ -346,6 +347,11 @@ function MainApp(): JSX.Element {
           canInitializeEmptyCsv={customerState.errorCode === 'csv_empty'}
           onInitializeEmptyCsv={() => void initializeEmptyCustomerCsv()}
           onReload={() => void customerState.reload()}
+          requiresDefaultRateMigration={
+            customerState.requiresDefaultRateMigration
+          }
+          onMigrateDefaultRate={() => void customerState.migrateDefaultRate()}
+          saving={customerState.saving}
         />
       )}
     </AppShell>

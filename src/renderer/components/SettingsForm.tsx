@@ -281,8 +281,32 @@ export function SettingsForm({
           Use this template when adding a service
         </label>
         <p className="service-template-help">
-          New invoice services use these values while the template is enabled.
+          The template switch controls description and hours. Rate source is
+          selected separately.
         </p>
+        <label className="service-template-toggle" htmlFor="use-customer-rate">
+          <input
+            id="use-customer-rate"
+            type="checkbox"
+            role="switch"
+            checked={settings.useCustomerDefaultRate}
+            onChange={(event) =>
+              onChange({
+                ...settings,
+                useCustomerDefaultRate: event.target.checked,
+              })
+            }
+          />
+          Use customer rate
+        </label>
+        <p className="service-template-help">
+          Automatically fill in rate for the selected customer
+        </p>
+        {settings.useCustomerDefaultRate && (
+          <p className="service-template-help">
+            Rate is automatically filled in for the selected customer.
+          </p>
+        )}
         <div className="service-card service-template-card">
           <div className="service-card-header">
             <span className="service-card-title">Service Template</span>
@@ -343,6 +367,7 @@ export function SettingsForm({
                 id="service-template-rate"
                 inputMode="decimal"
                 maxLength={24}
+                disabled={settings.useCustomerDefaultRate}
                 value={settings.serviceTemplate.rate}
                 onChange={(event) =>
                   onChange({

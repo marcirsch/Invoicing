@@ -1,6 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { IpcApi, Result } from '../shared/ipc/contracts';
-import type { Customer } from '../shared/domain/customer';
+import type {
+  CustomerLoadResult,
+  IpcApi,
+  Result,
+} from '../shared/ipc/contracts';
 import type { Settings } from '../shared/domain/settings';
 import type { InvoiceDraft } from '../shared/domain/invoice';
 import type {
@@ -41,18 +44,26 @@ const api: IpcApi = {
     >,
   loadCustomers: (delimiter) =>
     ipcRenderer.invoke('customers:select', delimiter) as Promise<
-      Result<Customer[]>
+      Result<CustomerLoadResult>
     >,
   listCustomers: () =>
-    ipcRenderer.invoke('customers:list') as Promise<Result<Customer[]>>,
+    ipcRenderer.invoke('customers:list') as Promise<Result<CustomerLoadResult>>,
   saveCustomer: (customer) =>
     ipcRenderer.invoke('customers:save', customer) as Promise<
-      Result<Customer[]>
+      Result<CustomerLoadResult>
     >,
   deleteCustomer: (id) =>
-    ipcRenderer.invoke('customers:delete', id) as Promise<Result<Customer[]>>,
+    ipcRenderer.invoke('customers:delete', id) as Promise<
+      Result<CustomerLoadResult>
+    >,
   reloadCustomers: () =>
-    ipcRenderer.invoke('customers:reload') as Promise<Result<Customer[]>>,
+    ipcRenderer.invoke('customers:reload') as Promise<
+      Result<CustomerLoadResult>
+    >,
+  migrateCustomerDefaultRate: () =>
+    ipcRenderer.invoke('customers:migrate-default-rate') as Promise<
+      Result<CustomerLoadResult>
+    >,
   issueInvoice: (input) =>
     ipcRenderer.invoke('invoice:issue', input) as Promise<
       Result<IssuedInvoice>
