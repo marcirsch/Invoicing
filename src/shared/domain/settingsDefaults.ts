@@ -24,6 +24,7 @@ export const defaultSettings: Settings = {
   invoiceYear: String(new Date().getFullYear()),
   nextSequence: 1,
   appearance: 'system',
+  invoiceClosingLine: '',
   invoiceFooter: '',
   useCustomerDefaultRate: false,
   serviceTemplate: {

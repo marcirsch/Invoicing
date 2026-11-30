@@ -41,6 +41,7 @@ const draft: InvoiceDraft = {
   lines: [{ id: 'l1', description: 'Arbeit', hours: '1', rate: '10.005' }],
   template: 'classic',
   notes: '',
+  invoiceClosingLine: '',
   invoiceFooter: '',
   dueDateMode: 'manual',
 };

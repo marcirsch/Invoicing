@@ -39,6 +39,7 @@ export interface IpcApi {
   migrateCustomerDefaultRate(): Promise<Result<CustomerLoadResult>>;
   issueInvoice(input: IssueInvoiceInput): Promise<Result<IssuedInvoice>>;
   listInvoices(): Promise<Result<InvoiceArchiveEntry[]>>;
+  clearInvoiceArchive(): Promise<Result<boolean>>;
   readInvoice(id: string): Promise<Result<IssuedInvoice>>;
   openInvoicePdf(id: string): Promise<Result<boolean>>;
   revealInvoicePdf(id: string): Promise<Result<boolean>>;

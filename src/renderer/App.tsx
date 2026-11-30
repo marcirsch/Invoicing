@@ -57,6 +57,7 @@ function InvoicePrint(): JSX.Element {
         lines: printInvoice.lines,
         template: printInvoice.template,
         notes: printInvoice.notes,
+        invoiceClosingLine: printInvoice.invoiceClosingLine,
         invoiceFooter: printInvoice.invoiceFooter,
         dueDateMode: 'manual',
       }}
@@ -124,6 +125,26 @@ function MainApp(): JSX.Element {
         ...settings.settings,
         company: { ...settings.settings.company, logoDataUrl: result.value },
       });
+  }
+  async function clearInvoiceArchive(): Promise<boolean> {
+    const confirmed = window.confirm(
+      'Delete the issued invoice list? This permanently deletes invoice records and details from the app. Archived PDF files will remain in the archive folder. Clearing the list may allow old invoice numbers to be reused. This cannot be undone.',
+    );
+    if (!confirmed) return false;
+    try {
+      const result = await window.invoicing.clearInvoiceArchive();
+      if (!result.ok) {
+        settings.setError(result.error.message);
+        return false;
+      }
+      settings.setError(null);
+      return true;
+    } catch {
+      settings.setError(
+        'Could not delete the issued invoice list. Check app data access and try again.',
+      );
+      return false;
+    }
   }
   async function chooseDelimiter(delimiter: ',' | ';' | '\t') {
     await customerState.refresh(delimiter);
@@ -249,6 +270,7 @@ function MainApp(): JSX.Element {
       suggestedNumber: createInvoiceNumberProposal(settings.settings),
       template: record.template,
       notes: record.notes,
+      invoiceClosingLine: record.invoiceClosingLine,
       invoiceFooter: record.invoiceFooter,
     });
     setPage('invoice');
@@ -324,6 +346,7 @@ function MainApp(): JSX.Element {
           saved={settings.saved}
           onChange={settings.setSettings}
           onSave={saveSettings}
+          onClearArchive={clearInvoiceArchive}
           onSelectArchive={() => void chooseArchive()}
           onSelectLogo={() => void chooseLogo()}
         />

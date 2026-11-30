@@ -58,6 +58,7 @@ export const invoiceDraftSchema = z.object({
     .max(500),
   template: z.enum(['classic', 'simple']).default('classic'),
   notes: z.string().max(4000),
+  invoiceClosingLine: z.string().max(500).default(''),
   invoiceFooter: z.string().max(2000).default(''),
   dueDateMode: z.enum(['automatic', 'manual']).default('automatic'),
 });

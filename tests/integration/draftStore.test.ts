@@ -49,6 +49,7 @@ describe('DraftStore', () => {
       ],
       template: 'classic',
       notes: '',
+      invoiceClosingLine: '',
       invoiceFooter: '',
       dueDateMode: 'automatic',
     };

@@ -237,6 +237,7 @@ async function createFixture() {
     totalCents: '1000',
     template: 'classic',
     notes: '',
+    invoiceClosingLine: '',
     invoiceFooter: '',
     pdfPath: target,
     replacesInvoiceId: null,

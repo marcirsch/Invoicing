@@ -23,6 +23,7 @@ export const issuedInvoiceSchema = z.object({
   totalCents: z.string().regex(/^\d+$/),
   template: z.enum(['classic', 'simple']),
   notes: z.string().max(4000),
+  invoiceClosingLine: z.string().max(500).default(''),
   invoiceFooter: z.string().max(2000),
   pdfPath: z.string().min(1),
   replacesInvoiceId: z.string().uuid().nullable(),

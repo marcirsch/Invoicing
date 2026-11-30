@@ -20,6 +20,10 @@ export function registerInvoiceHandlers(
     );
   });
   register('archive:list', async () => archive.list());
+  register('archive:clear', async () => {
+    await archive.clearIndex();
+    return true;
+  });
   register('archive:read', async (_event, id) =>
     archive.read(z.string().uuid().parse(id)),
   );

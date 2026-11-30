@@ -68,6 +68,7 @@ describe('settings validation', () => {
         lines: [],
         template: 'classic',
         notes: '',
+        invoiceClosingLine: '',
         invoiceFooter: '',
         dueDateMode: 'manual',
       }).issues,

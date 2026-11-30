@@ -72,6 +72,8 @@ const api: IpcApi = {
     ipcRenderer.invoke('archive:list') as Promise<
       Result<InvoiceArchiveEntry[]>
     >,
+  clearInvoiceArchive: () =>
+    ipcRenderer.invoke('archive:clear') as Promise<Result<boolean>>,
   readInvoice: (id) =>
     ipcRenderer.invoke('archive:read', id) as Promise<Result<IssuedInvoice>>,
   openInvoicePdf: (id) =>

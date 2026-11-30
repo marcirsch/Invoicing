@@ -26,6 +26,7 @@ export interface IssuedInvoice {
   totalCents: string;
   template: InvoiceTemplate;
   notes: string;
+  invoiceClosingLine: string;
   invoiceFooter: string;
   pdfPath: string;
   replacesInvoiceId: string | null;

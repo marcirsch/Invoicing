@@ -149,6 +149,7 @@ async function createFixture() {
     ],
     template: 'classic',
     notes: '',
+    invoiceClosingLine: '',
     invoiceFooter: '',
     dueDateMode: 'automatic',
   };

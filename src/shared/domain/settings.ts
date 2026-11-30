@@ -16,6 +16,7 @@ export interface Settings {
   invoiceYear: string;
   nextSequence: number;
   appearance: 'system' | 'light' | 'dark';
+  invoiceClosingLine: string;
   invoiceFooter: string;
   useCustomerDefaultRate: boolean;
   serviceTemplate: ServiceTemplate;

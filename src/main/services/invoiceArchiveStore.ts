@@ -156,6 +156,14 @@ export class InvoiceArchiveStore {
     this.tail = operation.catch(() => undefined);
     return operation;
   }
+  clearIndex(): Promise<void> {
+    const operation = this.tail.then(async () => {
+      await this.recoverInternal();
+      await fs.rm(this.indexPath, { force: true });
+    });
+    this.tail = operation.catch(() => undefined);
+    return operation;
+  }
   recover(): Promise<void> {
     const operation = this.tail.then(() => this.recoverInternal());
     this.tail = operation.catch(() => undefined);

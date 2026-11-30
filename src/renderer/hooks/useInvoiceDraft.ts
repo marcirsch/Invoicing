@@ -30,6 +30,7 @@ function createDraft(settings: Settings, customers: Customer[]): InvoiceDraft {
     lines: [],
     template: 'classic',
     notes: '',
+    invoiceClosingLine: settings.invoiceClosingLine,
     invoiceFooter: settings.invoiceFooter,
     dueDateMode: 'automatic',
   };
@@ -116,6 +117,7 @@ export function useInvoiceDraft(
     if (!draft) return;
     if (
       JSON.stringify(draft.sender) === JSON.stringify(settings.company) &&
+      draft.invoiceClosingLine === settings.invoiceClosingLine &&
       draft.invoiceFooter === settings.invoiceFooter
     )
       return;
@@ -124,11 +126,17 @@ export function useInvoiceDraft(
         ? {
             ...current,
             sender: settings.company,
+            invoiceClosingLine: settings.invoiceClosingLine,
             invoiceFooter: settings.invoiceFooter,
           }
         : current,
     );
-  }, [draft, settings.company, settings.invoiceFooter]);
+  }, [
+    draft,
+    settings.company,
+    settings.invoiceClosingLine,
+    settings.invoiceFooter,
+  ]);
   useEffect(() => {
     if (
       !draft ||

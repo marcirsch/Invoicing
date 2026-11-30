@@ -56,6 +56,7 @@ const invoice: IssuedInvoice = {
   totalCents: '1000',
   template: 'classic',
   notes: '',
+  invoiceClosingLine: '',
   invoiceFooter: '',
   pdfPath: '/tmp/invoice.pdf',
   replacesInvoiceId: null,

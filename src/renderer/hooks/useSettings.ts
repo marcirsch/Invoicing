@@ -19,6 +19,11 @@ export function useSettings() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  useEffect(() => {
+    if (!saved) return;
+    const timeout = window.setTimeout(() => setSaved(false), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [saved]);
   const save = useCallback(async (next: Settings) => {
     setSaving(true);
     setError(null);

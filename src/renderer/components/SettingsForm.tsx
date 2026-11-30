@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { Settings } from '../../shared/domain/settings';
 import { createInvoiceNumberProposal } from '../../shared/invoice/numbering';
 import { settingsSchema } from '../../shared/validation/settingsValidation';
@@ -16,6 +16,7 @@ interface Props {
   saved: boolean;
   onChange(settings: Settings): void;
   onSave(): Promise<boolean>;
+  onClearArchive(): Promise<boolean>;
   onSelectArchive(): void;
   onSelectLogo(): void;
 }
@@ -27,9 +28,12 @@ export function SettingsForm({
   saved,
   onChange,
   onSave,
+  onClearArchive,
   onSelectArchive,
   onSelectLogo,
 }: Props): JSX.Element {
+  const [archiveCleared, setArchiveCleared] = useState(false);
+  const [clearingArchive, setClearingArchive] = useState(false);
   const errors = useMemo(() => {
     const result: Record<string, string> = {};
     const ids: Record<string, string> = {
@@ -123,11 +127,6 @@ export function SettingsForm({
       {error && (
         <p role="alert" className="error-text">
           {error}
-        </p>
-      )}
-      {saved && (
-        <p role="status" className="settings-saved-message">
-          Settings saved.
         </p>
       )}
       <fieldset disabled={loading || saving}>
@@ -249,17 +248,36 @@ export function SettingsForm({
               onChange({ ...settings, paymentTermDays: Number(value) }),
             'number',
           )}
+          <label
+            className="field settings-closing-line"
+            htmlFor="invoice-closing-line"
+          >
+            Additional invoice footer line
+            <textarea
+              id="invoice-closing-line"
+              maxLength={500}
+              rows={2}
+              placeholder="Optional message to appear on your invoice"
+              value={settings.invoiceClosingLine}
+              onChange={(event) =>
+                onChange({
+                  ...settings,
+                  invoiceClosingLine: event.target.value,
+                })
+              }
+            />
+          </label>
+          <label className="field settings-footer" htmlFor="invoice-footer">
+            Invoice footer text
+            <textarea
+              id="invoice-footer"
+              value={settings.invoiceFooter}
+              onChange={(event) =>
+                onChange({ ...settings, invoiceFooter: event.target.value })
+              }
+            />
+          </label>
         </div>
-        <label className="field settings-footer" htmlFor="invoice-footer">
-          Invoice footer text
-          <textarea
-            id="invoice-footer"
-            value={settings.invoiceFooter}
-            onChange={(event) =>
-              onChange({ ...settings, invoiceFooter: event.target.value })
-            }
-          />
-        </label>
       </fieldset>
       <fieldset
         className="settings-service-template"
@@ -463,9 +481,37 @@ export function SettingsForm({
             Choose folder…
           </button>
         </div>
+        <div className="path-setting">
+          <span>Remove the issued invoice list from this app.</span>
+          <button
+            type="button"
+            className="secondary danger"
+            disabled={clearingArchive}
+            onClick={() => {
+              setArchiveCleared(false);
+              setClearingArchive(true);
+              void (async () => {
+                try {
+                  if (await onClearArchive()) setArchiveCleared(true);
+                } finally {
+                  setClearingArchive(false);
+                }
+              })();
+            }}
+          >
+            {clearingArchive ? 'Deleting…' : 'Delete invoice list…'}
+          </button>
+        </div>
+        {archiveCleared && (
+          <p role="status" className="settings-saved-message">
+            Invoice list deleted. Archived PDFs remain in the archive folder.
+          </p>
+        )}
       </fieldset>
       <button type="submit" disabled={loading || saving}>
-        {saving ? 'Saving…' : 'Save settings'}
+        <span aria-live="polite">
+          {saved ? '✓ Saved' : saving ? 'Saving…' : 'Save settings'}
+        </span>
       </button>
     </form>
   );

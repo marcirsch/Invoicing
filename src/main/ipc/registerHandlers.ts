@@ -89,9 +89,11 @@ export function registerHandlers(
       } catch (error) {
         const fallback = channel.startsWith('customers:')
           ? 'Could not complete the customer operation. Check the selected file and its permissions.'
-          : channel === 'invoice:issue'
-            ? 'Could not issue the invoice. Your draft is retained; check the archive folder and try again.'
-            : 'Could not read or save settings.';
+          : channel === 'archive:clear'
+            ? 'Could not delete the issued invoice list. Check app data access and try again.'
+            : channel === 'invoice:issue'
+              ? 'Could not issue the invoice. Your draft is retained; check the archive folder and try again.'
+              : 'Could not read or save settings.';
         return safeFailure(error, fallback);
       }
     });

@@ -31,6 +31,7 @@ export const settingsBaseSchema = z.object({
   invoiceYear: z.string(),
   nextSequence: z.number().int().nonnegative(),
   appearance: z.enum(['system', 'light', 'dark']),
+  invoiceClosingLine: z.string().max(500).default(''),
   invoiceFooter: z.string().max(2000).default(''),
   useCustomerDefaultRate: z.boolean().default(false),
   serviceTemplate: z

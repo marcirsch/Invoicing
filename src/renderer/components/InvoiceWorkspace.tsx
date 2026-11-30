@@ -344,6 +344,7 @@ function InvoiceWorkspaceContent({
         draft.sender,
         draft.customer,
         draft.notes,
+        draft.invoiceClosingLine,
         draft.invoiceFooter,
         draft.template,
       ]),
@@ -1251,9 +1252,18 @@ function InvoiceWorkspaceContent({
                       )}
                     </>
                   )}
-                  {draft.invoiceFooter && (
+                  {(draft.invoiceClosingLine || draft.invoiceFooter) && (
                     <footer className="invoice-footer">
-                      {draft.invoiceFooter}
+                      {draft.invoiceClosingLine && (
+                        <div className="invoice-closing-line">
+                          {draft.invoiceClosingLine}
+                        </div>
+                      )}
+                      {draft.invoiceFooter && (
+                        <div className="invoice-footer-text">
+                          {draft.invoiceFooter}
+                        </div>
+                      )}
                     </footer>
                   )}
                 </section>

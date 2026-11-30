@@ -119,6 +119,7 @@ export class InvoiceIssuanceService {
         totalCents: validation.totalCents,
         template: draft.template,
         notes: draft.notes,
+        invoiceClosingLine: draft.invoiceClosingLine,
         invoiceFooter: draft.invoiceFooter,
         pdfPath: path.join(
           settings.archivePath,
@@ -149,6 +150,7 @@ function sameDraftSnapshot(
     record.currency === draft.currency &&
     record.template === draft.template &&
     record.notes === draft.notes &&
+    record.invoiceClosingLine === draft.invoiceClosingLine &&
     record.invoiceFooter === draft.invoiceFooter &&
     JSON.stringify(record.sender) === JSON.stringify(draft.sender) &&
     JSON.stringify(record.recipient) === JSON.stringify(draft.customer) &&

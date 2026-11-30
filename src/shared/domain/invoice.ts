@@ -26,6 +26,7 @@ export interface InvoiceDraft {
   lines: InvoiceLineItem[];
   template: InvoiceTemplate;
   notes: string;
+  invoiceClosingLine: string;
   invoiceFooter: string;
   dueDateMode: 'automatic' | 'manual';
 }
