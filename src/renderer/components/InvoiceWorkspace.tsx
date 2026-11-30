@@ -1065,7 +1065,9 @@ function InvoiceWorkspaceContent({
                           {draft.sender.website && (
                             <>
                               <br />
-                              {draft.sender.website}
+                              <a href={websiteHref(draft.sender.website)}>
+                                {draft.sender.website}
+                              </a>
                             </>
                           )}
                           {draft.sender.iban && (
@@ -1332,6 +1334,13 @@ function InvoiceWorkspaceContent({
 
 function settingsLogo(dataUrl: string | null | undefined): string | null {
   return dataUrl ?? null;
+}
+
+function websiteHref(value: string): string {
+  const website = value.trim();
+  return /^https?:\/\//i.test(website)
+    ? website
+    : `https://${website}`;
 }
 
 function PreviewTarget({

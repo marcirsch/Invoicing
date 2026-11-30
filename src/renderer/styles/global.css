@@ -915,6 +915,7 @@ td {
   height: 31mm;
   display: flex;
   align-items: flex-start;
+  margin-bottom: 1.45em;
 }
 .invoice-logo {
   display: block;
@@ -956,11 +957,11 @@ td {
   padding: 0.35em 0 0.2em;
   font-size: 1.15em;
 }
-.invoice-meta-grid strong:nth-child(2) {
+.invoice-meta-grid > :nth-child(2),
+.invoice-meta-grid > :nth-child(6) {
   text-align: center;
 }
-.invoice-meta-grid strong:nth-child(6) {
-  text-align: left;
+.invoice-meta-grid > :nth-child(6) {
   white-space: nowrap;
 }
 .invoice-meta-grid strong:nth-child(3) {
@@ -1053,6 +1054,7 @@ td {
   min-height: 0;
 }
 .preview-target {
+  min-height: 0;
   color: inherit;
   font: inherit;
   text-align: inherit;
