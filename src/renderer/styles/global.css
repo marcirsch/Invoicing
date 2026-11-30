@@ -826,14 +826,14 @@ td {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
+  gap: 1px;
   width: max-content;
   max-width: calc(100% - 2rem);
   margin: 0;
-  padding: 0.45rem;
+  padding: 4px;
   transform: translateX(-50%);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   box-shadow: 0 5px 18px rgb(12 20 32 / 22%);
   opacity: 0;
@@ -857,19 +857,30 @@ td {
   }
 }
 .preview-toolbar button {
-  min-width: 42px;
-  min-height: 38px;
-  padding: 0.35rem 0.6rem;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 7px;
+}
+.preview-toolbar button:hover:not(:disabled) {
+  filter: none;
+  background: var(--surface-subtle);
 }
 .preview-toolbar output {
-  min-width: 3.5rem;
+  min-width: 52px;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
 .preview-toolbar .preview-fit-page {
-  min-width: 5.3rem;
+  min-width: 0;
+  margin-left: 3px;
+  padding: 0 12px;
+  border-left: 1px solid var(--border);
+  border-radius: 0 7px 7px 0;
+  font-size: 0.75rem;
 }
 .invoice-page-stage {
   position: relative;
