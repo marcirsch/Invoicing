@@ -1,38 +1,23 @@
 # Local Invoicing App
 
-This repository contains the product plan and implementation guidance for a local desktop invoicing app for a small Swiss service business.
+Local Invoicing is a desktop invoicing application for small Swiss service businesses. It is built with Electron, React, and TypeScript for macOS and Windows.
 
-The planned app will run on macOS and Windows. It will let users manage customers in a human-readable CSV file, prepare German-language invoices, preview multi-page output, and archive generated PDFs with a Swiss QR-bill as the final page.
+Users can manage customers in a human-readable CSV file, prepare German-language invoices in CHF or EUR, preview multi-page A4 output, issue invoices, and archive PDFs with a Swiss QR-bill as the final page.
 
 ## Current status
 
-The invoice workflow and issuance code are implemented. Phase 4 release hardening is in progress: Electron Forge configuration, native-host packaging scripts, platform icons, packaged smoke tooling, and journal-recovery coverage are present. Native macOS DMG/ZIP creation and packaged startup/preload smoke passed on macOS 27.0.1 arm64 on 2026-10-23. Native Windows packaging, fresh-install workflow checks, visual PDF review, SIX QR validation/scanning, accessibility review, and the DMG maker's unresolved ICNS parser advisory remain outstanding. Per-row service dates are also still missing and remain a release-scope decision. Do not treat the app as release-ready.
+Customer management, invoice drafting and preview, per-row service dates, invoice issuance, replacement invoices, and the archive UI are implemented. Release validation remains incomplete. The latest evidence recorded in [the release validation record](docs/release-validation.md) is from 2026-10-24: native macOS DMG/ZIP creation and packaged startup smoke passed, while Windows packaging has not been run. Workflow, corrected-PDF, QR-bill, and accessibility reviews are still incomplete in that record. These are dated results; check the record and refresh its evidence before making a release decision. Do not treat the app as release-ready.
 
-## Planned technology
+## Features and local data
 
-- Electron and TypeScript for the desktop application
-- HTML and CSS for the invoice preview and invoice PDF pages
-- `swissqrbill` and PDFKit for Swiss QR-bill generation
-- `@cantoo/pdf-lib` for appending the QR-bill page
-- Local application storage for settings, the active draft, and issued-invoice metadata
-- `decimal.js` for exact draft calculations (each line rounded half-up to cents before summing)
-- A user-selected CSV file as the customer source of truth
+- Customer records live in a user-selected CSV file. The app preserves unknown columns and detects external file changes before writing.
+- Company details, invoice preferences, the active draft, and issued-invoice metadata are stored in the app's local user-data directory. Draft data is kept separately from the issued archive.
+- Invoice lines support service dates, reusable service templates, customer default rates, and exact decimal calculations. Each line is rounded half-up to cents before invoice totals are summed.
+- The editor provides Classic and Simple invoice templates, a measured multi-page A4 preview, and adjustable preview scaling. Invoice paper styling stays independent of the app's System, Light, or Dark appearance.
+- Issuing validates invoice and QR-bill data before consuming an invoice number. It saves an immutable invoice snapshot and writes the PDF to the selected archive folder, with the QR-bill as its last page. Existing PDFs are never replaced; corrections use a replacement invoice with a new number.
+- Swiss QR-bill pages are generated with `swissqrbill` and PDFKit, then appended with `@cantoo/pdf-lib`. Validate output against the SIX guidance effective on the review date before release.
 
-## Phase 1
-
-Phase 1 establishes the desktop foundation and local data workflow:
-
-- Secure Electron main, preload, and renderer boundaries
-- Typed company, customer, invoice, and settings models
-- Local settings persistence
-- Customer CSV selection, parsing, validation, preservation of unknown columns, and external-edit conflict detection
-- Customer list and create, edit, and delete workflows
-
-## Phase 2 draft workspace
-
-The app provides one editable invoice draft with customer and company snapshots, date and currency controls, stable-ID service rows, a suggested number that does not advance settings, debounced local persistence, and a content-measured A4 preview. Draft dates use `YYYY-MM-DD`; automatic due dates use calendar-day arithmetic and manual overrides persist until reset. Both invoice templates share the preview markup. The live preview includes invoice pages and a final QR-bill page, with an incomplete-data checklist when the payment slip cannot yet be rendered. The editing-only QR-bill sheet is screen-only; PDF generation appends the issued QR-bill page.
-
-Issued snapshots are stored in versioned `issued-invoices.json` under Electron user data. Final PDFs are written to the configured archive folder using invoice-number filenames; an app-data transaction journal supports recovery on first archive or issue access. New journal entries include a PDF digest so recovery can reject conflicting output. Archive metadata remains available if the selected folder is moved, with the PDF marked unavailable. The service never replaces an existing PDF. As of 2026-10-23, SIX QR-bill guideline v2.3 is in force; v2.4 is scheduled to take effect on 2026-11-14. Recheck the effective version and validate QR output before release. Draft data remains separate in `invoice-draft.json`; malformed saved data is preserved and reported.
+Invoice dates are stored as `YYYY-MM-DD`; automatic due dates use calendar-day arithmetic, and manual due-date overrides persist until reset. Issued snapshots are versioned in `issued-invoices.json` under app user data. An app-data transaction journal supports recovery, and its PDF digest helps reject conflicting output. Archive metadata remains available if the selected folder is moved, with the PDF marked unavailable. Malformed saved drafts are preserved and reported.
 
 ## Documentation
 
@@ -79,15 +64,15 @@ You should see `package.json` and the `src` directory.
 
 ### 3. Install project dependencies
 
-Run this once after cloning the repository:
+Run this once after cloning the repository to install the versions recorded in `package-lock.json`:
 
 ```bash
-npm install
+npm ci
 ```
 
-This reads `package.json`, downloads Electron, React, TypeScript, and the other required packages, and creates the local `node_modules` directory. The directory is generated locally and is not part of the source code.
+This installs Electron, React, TypeScript, and the other required packages into the local `node_modules` directory. That directory is generated locally and is not part of the source code. Use `npm install` when intentionally changing dependencies and updating the lockfile.
 
-If the dependencies have already been installed, you can skip this step unless `package.json` or `package-lock.json` changed.
+If dependencies are already installed, you can skip this step unless the dependency files changed or you need a clean install.
 
 ### 4. Start the app in development mode
 
@@ -180,9 +165,9 @@ npm run smoke
 ### Troubleshooting
 
 - **`node` or `npm` is not recognized:** install Node.js LTS and restart your terminal.
-- **`npm install` fails:** confirm your internet connection, then retry from the repository directory. Do not delete source files; `node_modules` can be regenerated by running `npm install` again.
+- **`npm ci` fails:** confirm your internet connection, then retry from the repository directory. `node_modules` can be regenerated by running `npm ci` again.
 - **`Electron uninstall` or `Electron failed to install correctly`:** Electron’s desktop runtime was not downloaded. From the repository directory, run `node node_modules/electron/install.js`, then retry `npm run dev`.
-- **The app does not open:** check the terminal output first. Stop the process with `Ctrl+C`, run `npm install` again, and retry `npm run dev`. Use `npm run smoke` to check the production launch and preload bridge.
+- **The app does not open:** check the terminal output first. Stop the process with `Ctrl+C`, run `npm ci` again, and retry `npm run dev`. Use `npm run smoke` to check the production launch and preload bridge.
 - **A port is already in use:** close another development process for this repository, then run `npm run dev` again.
 - **TypeScript or lint errors appear after editing:** read the file and line number shown in the command output, fix the source, and rerun the command.
 
