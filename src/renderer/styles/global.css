@@ -188,6 +188,29 @@ main:has(.invoice-workspace:not(.print-only)) {
   font-size: 0.9rem;
   font-weight: 620;
 }
+.field-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.text-button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: inherit;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.text-button:hover:not(:disabled) {
+  filter: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .field input,
 .field select,
 .search-field input,

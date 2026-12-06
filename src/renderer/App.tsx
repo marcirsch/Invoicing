@@ -345,6 +345,7 @@ function MainApp(): JSX.Element {
           settings={settings.settings}
           onChange={invoice.update}
           onAddLine={invoice.addLine}
+          onApplyDefaultDueDate={invoice.applyDefaultDueDate}
           error={invoice.error}
           onIssue={() => void issueInvoice()}
           issuing={issuing}

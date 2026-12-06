@@ -81,6 +81,7 @@ interface InvoiceWorkspaceProps {
   customers: Customer[];
   onChange(draft: Partial<InvoiceDraft>): void;
   onAddLine(): void;
+  onApplyDefaultDueDate?(): void;
   settings?: Pick<Settings, 'invoicePrefix' | 'invoiceYear' | 'nextSequence'>;
   error: string | null;
   printOnly?: boolean;
@@ -107,6 +108,7 @@ function InvoiceWorkspaceContent({
   customers,
   onChange,
   onAddLine,
+  onApplyDefaultDueDate,
   settings,
   error,
   printOnly = false,
@@ -150,11 +152,14 @@ function InvoiceWorkspaceContent({
   const proposal = settings
     ? createInvoiceNumberProposal(settings)
     : draft.suggestedNumber;
-  const invoiceCustomers =
-    draft.customer &&
+  const invoiceCustomers = [
+    ...(draft.customer &&
     !customers.some((customer) => customer.id === draft.customerId)
       ? [...customers, draft.customer]
-      : customers;
+      : customers),
+  ].sort((left, right) =>
+    left.name.localeCompare(right.name, 'de-CH', { sensitivity: 'base' }),
+  );
   const currentIssues =
     printOnly || !issueAttempted ? [] : validateIssueDraft(draft).issues;
   const liveIssues = [
@@ -565,8 +570,19 @@ function InvoiceWorkspaceContent({
               </span>
             )}
           </label>
-          <label className="field">
-            Due date
+          <div className="field">
+            <div className="field-label-row">
+              <label htmlFor="due-date">Due date</label>
+              {!printOnly && draft.dueDateMode === 'manual' && (
+                <button
+                  type="button"
+                  className="text-button apply-default-action"
+                  onClick={onApplyDefaultDueDate}
+                >
+                  Apply default
+                </button>
+              )}
+            </div>
             <input
               id="due-date"
               aria-invalid={Boolean(issueFor('dueDate'))}
@@ -582,33 +598,7 @@ function InvoiceWorkspaceContent({
                 {issueFor('dueDate')}
               </span>
             )}
-          </label>
-          <label className="field">
-            Currency
-            <select
-              value={draft.currency}
-              onChange={(event) =>
-                onChange({ currency: event.target.value as 'CHF' | 'EUR' })
-              }
-            >
-              <option>CHF</option>
-              <option>EUR</option>
-            </select>
-          </label>
-          <label className="field">
-            Template
-            <select
-              value={draft.template}
-              onChange={(event) =>
-                onChange({
-                  template: event.target.value as InvoiceDraft['template'],
-                })
-              }
-            >
-              <option value="classic">Classic</option>
-              <option value="simple">Simple</option>
-            </select>
-          </label>
+          </div>
         </div>
         <section
           className="invoice-services"

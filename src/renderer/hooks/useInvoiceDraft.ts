@@ -120,6 +120,19 @@ export function useInvoiceDraft(
       return next;
     });
   }
+  function applyDefaultDueDate() {
+    if (
+      !draft ||
+      !isIsoDate(draft.invoiceDate) ||
+      !validPaymentTerm(settings.paymentTermDays)
+    )
+      return;
+    setDraft({
+      ...draft,
+      dueDate: addCalendarDays(draft.invoiceDate, settings.paymentTermDays),
+      dueDateMode: 'automatic',
+    });
+  }
   useEffect(() => {
     if (!draft || draft.editingInvoiceId) return;
     if (
@@ -188,6 +201,7 @@ export function useInvoiceDraft(
     draft,
     update,
     addLine,
+    applyDefaultDueDate,
     loading,
     error,
     setError,
