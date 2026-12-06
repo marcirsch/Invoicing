@@ -93,7 +93,9 @@ export function registerHandlers(
             ? 'Could not delete the issued invoice list. Check app data access and try again.'
             : channel === 'invoice:issue'
               ? 'Could not issue the invoice. Your draft is retained; check the archive folder and try again.'
-              : 'Could not read or save settings.';
+              : channel === 'archive:recreate-pdf'
+                ? 'Could not recreate the archived PDF. Check the archive folder and try again.'
+                : 'Could not read or save settings.';
         return safeFailure(error, fallback);
       }
     });

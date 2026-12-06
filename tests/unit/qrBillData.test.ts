@@ -7,6 +7,8 @@ import type { IssuedInvoice } from '../../src/shared/domain/issuedInvoice';
 
 const invoice: IssuedInvoice = {
   schemaVersion: 1,
+  revision: 1,
+  revisionOfInvoiceId: null,
   id: 'id',
   transactionId: 'tx',
   sourceDraftId: 'draft',

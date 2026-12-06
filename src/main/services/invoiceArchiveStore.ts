@@ -20,6 +20,13 @@ const issueJournalSchema = z.object({
     .regex(/^[a-f\d]{64}$/i)
     .optional(),
 });
+const pdfRepairJournalSchema = z.object({
+  version: z.literal(1),
+  state: z.enum(['prepared', 'pdf-written']),
+  recordId: z.string().uuid(),
+  pdfPath: z.string().min(1),
+  pdfSha256: z.string().regex(/^[a-f\d]{64}$/i),
+});
 
 export class InvoiceArchiveStore {
   private tail: Promise<unknown> = Promise.resolve();
@@ -28,6 +35,9 @@ export class InvoiceArchiveStore {
   }
   private get journalPath(): string {
     return path.join(this.userDataPath, 'invoice-issue-journal.json');
+  }
+  private get pdfRepairJournalPath(): string {
+    return path.join(this.userDataPath, 'invoice-pdf-repair-journal.json');
   }
   constructor(private readonly userDataPath: string) {}
 
@@ -38,6 +48,7 @@ export class InvoiceArchiveStore {
       records.map(async (record) => ({
         id: record.id,
         invoiceNumber: record.invoiceNumber,
+        revision: record.revision,
         customerLabel: record.recipient.name,
         issueDate: record.invoiceDate,
         dueDate: record.dueDate,
@@ -62,10 +73,13 @@ export class InvoiceArchiveStore {
     );
   }
   async findNumber(number: string): Promise<IssuedInvoice | null> {
+    return this.findLatestRevision(number);
+  }
+  async findLatestRevision(number: string): Promise<IssuedInvoice | null> {
     return (
-      (await this.readRecords()).find(
-        (record) => record.invoiceNumber === number,
-      ) ?? null
+      (await this.readRecords())
+        .filter((record) => record.invoiceNumber === number)
+        .sort((left, right) => right.revision - left.revision)[0] ?? null
     );
   }
   async findTransaction(transactionId: string): Promise<IssuedInvoice | null> {
@@ -121,14 +135,24 @@ export class InvoiceArchiveStore {
         await fs.copyFile(temporaryPdf, record.pdfPath, 1);
         await fs.rm(temporaryPdf, { force: true });
         const records = await this.readRecords();
+        if (records.some((item) => item.id === record.id))
+          throw new Error('Archive record already exists.');
+        const sameNumber = records.filter(
+          (item) => item.invoiceNumber === record.invoiceNumber,
+        );
+        const latest = sameNumber.sort(
+          (left, right) => right.revision - left.revision,
+        )[0];
         if (
-          records.some(
-            (item) =>
-              item.invoiceNumber === record.invoiceNumber ||
-              item.id === record.id,
-          )
+          sameNumber.some((item) => item.revision === record.revision) ||
+          (record.revision === 1
+            ? latest !== undefined
+            : latest?.id !== record.revisionOfInvoiceId ||
+              latest.revision + 1 !== record.revision)
         )
-          throw new Error('Invoice number or archive record already exists.');
+          throw new Error(
+            'Invoice revision already exists or is out of sequence.',
+          );
         const payload = persistedInvoiceArchiveSchema.parse({
           version: 1,
           invoices: [...records, record],
@@ -156,6 +180,56 @@ export class InvoiceArchiveStore {
     this.tail = operation.catch(() => undefined);
     return operation;
   }
+  restorePdf(
+    id: string,
+    pdfBytes: Uint8Array,
+  ): Promise<'restored' | 'already_available'> {
+    const operation = this.tail.then(async () => {
+      await this.recoverInternal();
+      const record = (await this.readRecords()).find((item) => item.id === id);
+      if (!record) throw new Error('Issued invoice was not found.');
+      await fs.mkdir(path.dirname(record.pdfPath), { recursive: true });
+      if (await pathExists(record.pdfPath)) return 'already_available';
+
+      const pdfSha256 = createHash('sha256').update(pdfBytes).digest('hex');
+      const journal = {
+        version: 1 as const,
+        state: 'prepared' as const,
+        recordId: record.id,
+        pdfPath: record.pdfPath,
+        pdfSha256,
+      };
+      const temporaryPdf = path.join(
+        path.dirname(record.pdfPath),
+        `.${record.id}.restore.tmp`,
+      );
+      await fs
+        .writeFile(this.pdfRepairJournalPath, JSON.stringify(journal), {
+          flag: 'wx',
+        })
+        .catch((error: NodeJS.ErrnoException) => {
+          if (error.code === 'EEXIST')
+            throw new Error('A PDF recovery needs attention before retrying.');
+          throw error;
+        });
+      await fs.writeFile(temporaryPdf, pdfBytes, { flag: 'wx' });
+      const handle = await fs.open(temporaryPdf, 'r');
+      await handle.sync();
+      await handle.close();
+      const journalTempPath = `${this.pdfRepairJournalPath}.tmp`;
+      await fs.writeFile(
+        journalTempPath,
+        JSON.stringify({ ...journal, state: 'pdf-written' }),
+      );
+      await fs.rename(journalTempPath, this.pdfRepairJournalPath);
+      await fs.copyFile(temporaryPdf, record.pdfPath, 1);
+      await fs.rm(temporaryPdf, { force: true });
+      await fs.rm(this.pdfRepairJournalPath, { force: true });
+      return 'restored';
+    });
+    this.tail = operation.catch(() => undefined);
+    return operation;
+  }
   clearIndex(): Promise<void> {
     const operation = this.tail.then(async () => {
       await this.recoverInternal();
@@ -170,6 +244,10 @@ export class InvoiceArchiveStore {
     return operation;
   }
   private async recoverInternal(): Promise<void> {
+    await this.recoverIssueJournal();
+    await this.recoverPdfRepairJournal();
+  }
+  private async recoverIssueJournal(): Promise<void> {
     let raw: unknown;
     try {
       raw = JSON.parse(await fs.readFile(this.journalPath, 'utf8')) as unknown;
@@ -187,9 +265,21 @@ export class InvoiceArchiveStore {
       await fs.rm(this.journalPath, { force: true });
       return;
     }
-    if (records.some((item) => item.invoiceNumber === record.invoiceNumber))
+    const revisions = records.filter(
+      (item) => item.invoiceNumber === record.invoiceNumber,
+    );
+    const latest = revisions.sort(
+      (left, right) => right.revision - left.revision,
+    )[0];
+    if (
+      revisions.some((item) => item.revision === record.revision) ||
+      (record.revision === 1
+        ? latest !== undefined
+        : latest?.id !== record.revisionOfInvoiceId ||
+          latest.revision + 1 !== record.revision)
+    )
       throw new Error(
-        'Invoice recovery conflicts with an existing invoice number and was preserved.',
+        'Invoice recovery conflicts with an existing revision and was preserved.',
       );
     const temp = path.join(path.dirname(record.pdfPath), `.${record.id}.tmp`);
     const tempExists = await fs
@@ -258,6 +348,69 @@ export class InvoiceArchiveStore {
     await fs.rm(this.journalPath, { force: true });
     await fs.rm(temp, { force: true });
   }
+  private async recoverPdfRepairJournal(): Promise<void> {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(
+        await fs.readFile(this.pdfRepairJournalPath, 'utf8'),
+      ) as unknown;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw new Error('PDF recovery information is unreadable.');
+    }
+    const parsed = pdfRepairJournalSchema.safeParse(raw);
+    if (!parsed.success)
+      throw new Error('PDF recovery information is invalid.');
+    const journal = parsed.data;
+    const record = (await this.readRecords()).find(
+      (item) => item.id === journal.recordId,
+    );
+    if (!record || record.pdfPath !== journal.pdfPath)
+      throw new Error(
+        'PDF recovery does not match its archived invoice and was preserved.',
+      );
+    const temporaryPdf = path.join(
+      path.dirname(journal.pdfPath),
+      `.${journal.recordId}.restore.tmp`,
+    );
+    const tempExists = await pathExists(temporaryPdf);
+    const finalExists = await pathExists(journal.pdfPath);
+    if (journal.state === 'prepared') {
+      if (finalExists)
+        throw new Error(
+          'PDF recovery found a conflicting file and preserved it.',
+        );
+      await fs.rm(temporaryPdf, { force: true });
+      await fs.rm(this.pdfRepairJournalPath, { force: true });
+      return;
+    }
+    if (!tempExists && !finalExists)
+      throw new Error(
+        'An incomplete PDF recovery is preserved and needs retry.',
+      );
+    if (tempExists) {
+      const tempHash = createHash('sha256')
+        .update(await fs.readFile(temporaryPdf))
+        .digest('hex');
+      if (tempHash !== journal.pdfSha256)
+        throw new Error(
+          'PDF recovery found invalid temporary bytes and preserved them.',
+        );
+    }
+    if (finalExists) {
+      const finalHash = createHash('sha256')
+        .update(await fs.readFile(journal.pdfPath))
+        .digest('hex');
+      if (finalHash !== journal.pdfSha256)
+        throw new Error(
+          'PDF recovery found a conflicting file and preserved it.',
+        );
+    } else {
+      await fs.copyFile(temporaryPdf, journal.pdfPath, 1);
+    }
+    await fs.rm(temporaryPdf, { force: true });
+    await fs.rm(this.pdfRepairJournalPath, { force: true });
+  }
   private async readRecords(): Promise<IssuedInvoice[]> {
     try {
       const parsed = persistedInvoiceArchiveSchema.parse(
@@ -271,4 +424,10 @@ export class InvoiceArchiveStore {
       );
     }
   }
+}
+async function pathExists(filePath: string): Promise<boolean> {
+  return fs
+    .access(filePath)
+    .then(() => true)
+    .catch(() => false);
 }

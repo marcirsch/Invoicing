@@ -92,6 +92,143 @@ describe('InvoiceIssuanceService', () => {
       nextSequence: 2,
     });
   });
+
+  it('recreates a missing archived PDF without issuing a revision or consuming a number', async () => {
+    const fixture = await createFixture();
+    const renderInvoice = vi.fn(async () => new Uint8Array([1, 2, 3]));
+    const service = new InvoiceIssuanceService(
+      fixture.settings,
+      fixture.drafts,
+      fixture.archive,
+      renderInvoice,
+    );
+    const issued = await service.issue(
+      fixture.draft,
+      undefined,
+      null,
+      fixture.transactionId,
+    );
+    await rm(issued.pdfPath);
+
+    await expect(service.recreateArchivedPdf(issued.id)).resolves.toBe(
+      'restored',
+    );
+    expect(renderInvoice).toHaveBeenCalledWith(issued);
+    await expect(fixture.archive.read(issued.id)).resolves.toEqual(issued);
+    await expect(fixture.archive.list()).resolves.toMatchObject([
+      {
+        id: issued.id,
+        invoiceNumber: issued.invoiceNumber,
+        revision: 1,
+        pdfAvailable: true,
+      },
+    ]);
+    await expect(fixture.settings.load()).resolves.toMatchObject({
+      nextSequence: 2,
+    });
+    await expect(service.recreateArchivedPdf(issued.id)).resolves.toBe(
+      'already_available',
+    );
+    await expect(fixture.archive.list()).resolves.toHaveLength(1);
+  });
+
+  it('leaves a missing archive PDF and index unchanged when restoration rendering fails', async () => {
+    const fixture = await createFixture();
+    const successfulService = new InvoiceIssuanceService(
+      fixture.settings,
+      fixture.drafts,
+      fixture.archive,
+      async () => new Uint8Array([1, 2, 3]),
+    );
+    const issued = await successfulService.issue(
+      fixture.draft,
+      undefined,
+      null,
+      fixture.transactionId,
+    );
+    await rm(issued.pdfPath);
+    const failingService = new InvoiceIssuanceService(
+      fixture.settings,
+      fixture.drafts,
+      fixture.archive,
+      async () => {
+        throw new Error('Renderer failed');
+      },
+    );
+
+    await expect(failingService.recreateArchivedPdf(issued.id)).rejects.toThrow(
+      'Renderer failed',
+    );
+    await expect(fixture.archive.list()).resolves.toMatchObject([
+      { id: issued.id, pdfAvailable: false },
+    ]);
+    await expect(fixture.settings.load()).resolves.toMatchObject({
+      nextSequence: 2,
+    });
+  });
+
+  it('requires revision confirmation and retries the confirmed version idempotently', async () => {
+    const fixture = await createFixture();
+    const service = new InvoiceIssuanceService(
+      fixture.settings,
+      fixture.drafts,
+      fixture.archive,
+      async () => new Uint8Array([1, 2, 3]),
+    );
+    const first = await service.issue(
+      fixture.draft,
+      undefined,
+      null,
+      fixture.transactionId,
+    );
+    const editDraft: InvoiceDraft = {
+      ...fixture.draft,
+      id: 'e0b9d3e1-69db-4e48-8d0b-9fb7ad1d7abc',
+      editingInvoiceId: first.id,
+      suggestedNumber: first.invoiceNumber,
+      lines: [{ ...fixture.draft.lines[0]!, rate: '20' }],
+    };
+    await fixture.drafts.save(editDraft);
+    const revisionTransactionId = 'f0b9d3e1-69db-4e48-8d0b-9fb7ad1d7abc';
+
+    await expect(
+      service.issue(editDraft, undefined, null, revisionTransactionId),
+    ).rejects.toMatchObject({ code: 'revision_confirmation_required' });
+    await expect(fixture.archive.list()).resolves.toHaveLength(1);
+    await expect(fixture.drafts.load()).resolves.toMatchObject({
+      id: editDraft.id,
+      editingInvoiceId: first.id,
+      suggestedNumber: first.invoiceNumber,
+    });
+
+    const second = await service.issue(
+      editDraft,
+      undefined,
+      null,
+      revisionTransactionId,
+      true,
+    );
+    const retry = await service.issue(
+      editDraft,
+      undefined,
+      null,
+      revisionTransactionId,
+      true,
+    );
+
+    expect(second).toMatchObject({
+      invoiceNumber: first.invoiceNumber,
+      revision: 2,
+      revisionOfInvoiceId: first.id,
+      pdfPath: expect.stringContaining('-v2.pdf'),
+    });
+    expect(retry).toEqual(second);
+    expect(await fixture.archive.list()).toMatchObject([
+      { revision: 1 },
+      { revision: 2 },
+    ]);
+    await expect(fixture.drafts.load()).resolves.toBeNull();
+  });
 });
 
 async function createFixture() {

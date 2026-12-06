@@ -6,6 +6,7 @@ const entries: InvoiceArchiveEntry[] = [
   {
     id: 'older-one',
     invoiceNumber: 'RE-3',
+    revision: 1,
     customerLabel: 'Kunde Alpha',
     issueDate: '2025-12-31',
     dueDate: '2026-01-30',
@@ -16,6 +17,7 @@ const entries: InvoiceArchiveEntry[] = [
   {
     id: 'newer-two',
     invoiceNumber: 'RE-2',
+    revision: 1,
     customerLabel: 'Kunde Alpha',
     issueDate: '2026-10-24',
     dueDate: '2026-11-23',
@@ -26,6 +28,7 @@ const entries: InvoiceArchiveEntry[] = [
   {
     id: 'newer-ten',
     invoiceNumber: 'RE-10',
+    revision: 1,
     customerLabel: 'Kunde Alpha',
     issueDate: '2026-10-24',
     dueDate: '2026-12-01',
@@ -36,6 +39,7 @@ const entries: InvoiceArchiveEntry[] = [
   {
     id: 'middle-one',
     invoiceNumber: 'RE-1',
+    revision: 1,
     customerLabel: 'Kunde Gamma',
     issueDate: '2026-03-15',
     dueDate: '2026-04-14',
@@ -46,6 +50,19 @@ const entries: InvoiceArchiveEntry[] = [
 ];
 
 describe('groupInvoiceArchiveEntries', () => {
+  it('shows later revisions before earlier revisions of the same invoice', () => {
+    const revisedEntries = [
+      { ...entries[0]!, revision: 1 },
+      { ...entries[0]!, id: 'older-one-v2', revision: 2 },
+    ];
+
+    expect(
+      groupInvoiceArchiveEntries(revisedEntries, '')[0]?.entries.map(
+        (entry) => entry.revision,
+      ),
+    ).toEqual([2, 1]);
+  });
+
   it('orders invoice-date groups newest first and invoice numbers descending numerically', () => {
     const groups = groupInvoiceArchiveEntries(entries, '');
 

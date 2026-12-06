@@ -33,11 +33,28 @@ export class InvoiceIssuanceService {
     private readonly renderInvoice: InvoicePdfRenderer,
   ) {}
 
+  recreateArchivedPdf(id: string): Promise<'restored' | 'already_available'> {
+    const operation = this.tail.then(async () => {
+      await this.archive.recover();
+      const entry = (await this.archive.list()).find((item) => item.id === id);
+      if (!entry) throw new Error('Issued invoice was not found.');
+      if (entry.pdfAvailable) return 'already_available';
+      const record = await this.archive.read(id);
+      const invoicePdf = await this.renderInvoice(record);
+      const qrPdf = await createQrBillPdf(record);
+      const assembled = await appendQrBillPage(invoicePdf, qrPdf);
+      return this.archive.restorePdf(record.id, assembled.bytes);
+    });
+    this.tail = operation.catch(() => undefined);
+    return operation;
+  }
+
   issue(
     draft: InvoiceDraft,
     numberOverride?: string,
     replacesInvoiceId: string | null = null,
     transactionId: string = randomUUID(),
+    confirmRevision = false,
   ): Promise<IssuedInvoice> {
     const operation = this.tail.then(async () => {
       await this.archive.recover();
@@ -72,8 +89,21 @@ export class InvoiceIssuanceService {
           'Replacement invoice target was not found.',
           'replacement_missing',
         );
-      const priorNumber = await this.archive.findNumber(invoiceNumber);
-      if (priorNumber && sameDraftSnapshot(priorNumber, draft)) {
+      const editSource = draft.editingInvoiceId
+        ? await this.archive.read(draft.editingInvoiceId).catch(() => null)
+        : null;
+      if (draft.editingInvoiceId && !editSource)
+        throw new InvoiceIssueError(
+          'The archived invoice selected for editing was not found.',
+          'revision_source_missing',
+        );
+      if (editSource && editSource.invoiceNumber !== invoiceNumber)
+        throw new InvoiceIssueError(
+          'The invoice number is fixed while editing an archived version. Use the proposal to start a new invoice.',
+          'revision_number_locked',
+        );
+      const priorNumber = await this.archive.findLatestRevision(invoiceNumber);
+      if (!editSource && priorNumber && sameDraftSnapshot(priorNumber, draft)) {
         await advanceSequence(
           settings,
           priorNumber.invoiceNumber,
@@ -84,7 +114,17 @@ export class InvoiceIssuanceService {
           await this.drafts.clear();
         return priorNumber;
       }
-      if (priorNumber)
+      if (editSource && !priorNumber)
+        throw new InvoiceIssueError(
+          'The archived invoice revision is no longer available.',
+          'revision_source_missing',
+        );
+      if (priorNumber && editSource && !confirmRevision)
+        throw new InvoiceIssueError(
+          `Invoice ${invoiceNumber} already exists. Confirm to create version ${priorNumber.revision + 1}.`,
+          'revision_confirmation_required',
+        );
+      if (priorNumber && !editSource)
         throw new InvoiceIssueError(
           'That invoice number has already been issued. Choose another number.',
           'duplicate_number',
@@ -99,6 +139,8 @@ export class InvoiceIssuanceService {
       );
       const record: IssuedInvoice = {
         schemaVersion: 1,
+        revision: priorNumber ? priorNumber.revision + 1 : 1,
+        revisionOfInvoiceId: priorNumber?.id ?? null,
         id: randomUUID(),
         transactionId,
         sourceDraftId: draft.id,
@@ -123,7 +165,7 @@ export class InvoiceIssuanceService {
         invoiceFooter: draft.invoiceFooter,
         pdfPath: path.join(
           settings.archivePath,
-          `${invoiceNumber.replace(/[^\p{L}\p{N}._-]+/gu, '_')}.pdf`,
+          `${invoiceNumber.replace(/[^\p{L}\p{N}._-]+/gu, '_')}${priorNumber ? `-v${priorNumber.revision + 1}` : ''}.pdf`,
         ),
         replacesInvoiceId,
       };
@@ -145,6 +187,7 @@ function sameDraftSnapshot(
 ): boolean {
   return (
     record.sourceDraftId === draft.id &&
+    draft.editingInvoiceId == null &&
     record.invoiceDate === draft.invoiceDate &&
     record.dueDate === draft.dueDate &&
     record.currency === draft.currency &&

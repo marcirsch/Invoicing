@@ -11,6 +11,9 @@ export type IssuedInvoiceLineItem = Omit<InvoiceLineItem, 'rateManuallyEdited'>;
 /** Immutable values captured when an invoice is issued. Monetary values are cents. */
 export interface IssuedInvoice {
   schemaVersion: 1;
+  /** Starts at 1; each same-number reissue increments this value. */
+  revision: number;
+  revisionOfInvoiceId: string | null;
   id: string;
   transactionId: string;
   sourceDraftId: string;
@@ -35,6 +38,7 @@ export interface IssuedInvoice {
 export interface InvoiceArchiveEntry {
   id: string;
   invoiceNumber: string;
+  revision: number;
   customerLabel: string;
   issueDate: string;
   dueDate: string;

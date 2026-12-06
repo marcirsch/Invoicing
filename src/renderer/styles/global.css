@@ -1665,6 +1665,11 @@ td {
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
+.archive-revision-label {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
 .archive-customer-name {
   overflow-wrap: anywhere;
   color: var(--muted);

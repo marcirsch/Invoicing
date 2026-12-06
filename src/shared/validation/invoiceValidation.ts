@@ -61,6 +61,7 @@ export const invoiceDraftSchema = z.object({
   invoiceClosingLine: z.string().max(500).default(''),
   invoiceFooter: z.string().max(2000).default(''),
   dueDateMode: z.enum(['automatic', 'manual']).default('automatic'),
+  editingInvoiceId: z.string().uuid().nullable().default(null),
 });
 export const persistedDraftSchema = z.object({
   version: z.literal(1),

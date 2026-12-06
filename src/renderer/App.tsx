@@ -13,7 +13,6 @@ import type { IssuedInvoice } from '../shared/domain/issuedInvoice';
 import { issuedInvoiceSchema } from '../shared/validation/issuedInvoiceValidation';
 import { InvoiceArchive } from './components/InvoiceArchive';
 import type { IssueIssue } from '../shared/invoice/issueValidation';
-import { createInvoiceNumberProposal } from '../shared/invoice/numbering';
 
 type Page = 'customers' | 'settings' | 'invoice' | 'archive';
 export default function App(): JSX.Element {
@@ -64,7 +63,6 @@ function InvoicePrint(): JSX.Element {
       customers={[printInvoice.recipient]}
       onChange={() => undefined}
       onAddLine={() => undefined}
-      onResetDueDate={() => undefined}
       error={null}
       printOnly
     />
@@ -86,9 +84,6 @@ function MainApp(): JSX.Element {
   const [issuing, setIssuing] = useState(false);
   const [issueMessage, setIssueMessage] = useState<string | null>(null);
   const [serverIssues, setServerIssues] = useState<IssueIssue[]>([]);
-  const [replacesInvoiceId, setReplacesInvoiceId] = useState<string | null>(
-    null,
-  );
   const transactionId = useRef<string | null>(null);
   useEffect(() => {
     if (settings.loading) return;
@@ -220,11 +215,27 @@ function MainApp(): JSX.Element {
     setServerIssues([]);
     setIssueMessage('Validating and creating the invoice…');
     transactionId.current ??= crypto.randomUUID();
-    const result = await window.invoicing.issueInvoice({
+    let result = await window.invoicing.issueInvoice({
       draft: invoice.draft,
       transactionId: transactionId.current,
-      replacesInvoiceId,
     });
+    if (!result.ok && result.error.code === 'revision_confirmation_required') {
+      setIssuing(false);
+      const confirmed = window.confirm(
+        `${result.error.message} The earlier archived invoice and PDF will remain unchanged. Continue?`,
+      );
+      if (!confirmed) {
+        setIssueMessage('Reissue canceled. Your draft is unchanged.');
+        return;
+      }
+      setIssuing(true);
+      setIssueMessage('Creating the next archived invoice version…');
+      result = await window.invoicing.issueInvoice({
+        draft: invoice.draft,
+        transactionId: transactionId.current,
+        confirmRevision: true,
+      });
+    }
     setIssuing(false);
     if (!result.ok) {
       setIssueMessage(result.error.message);
@@ -240,23 +251,29 @@ function MainApp(): JSX.Element {
       invoice.rotateDraft();
     }
     transactionId.current = null;
-    setReplacesInvoiceId(null);
     setIssueMessage(`Invoice ${result.value.invoiceNumber} was issued.`);
     const open = window.confirm(
       'Invoice issued successfully. Open the archived PDF now?',
     );
     if (open) await window.invoicing.openInvoicePdf(result.value.id);
   }
-  async function replaceInvoice(id: string) {
+  async function loadArchivedInvoice(id: string) {
+    if (
+      invoice.draft &&
+      !window.confirm(
+        'Load this archived invoice for editing? The current invoice draft will be discarded.',
+      )
+    )
+      return;
     const result = await window.invoicing.readInvoice(id);
     if (!result.ok) {
       setIssueMessage(result.error.message);
       return;
     }
     const record = result.value;
-    setReplacesInvoiceId(record.id);
     invoice.update({
       id: crypto.randomUUID(),
+      editingInvoiceId: record.id,
       customer: record.recipient,
       customerId: record.recipient.id,
       sender: record.sender,
@@ -265,16 +282,17 @@ function MainApp(): JSX.Element {
         serviceDate: line.serviceDate ?? record.invoiceDate,
       })),
       currency: record.currency,
-      invoiceDate: new Date().toISOString().slice(0, 10),
+      invoiceDate: record.invoiceDate,
       dueDate: record.dueDate,
-      suggestedNumber: createInvoiceNumberProposal(settings.settings),
+      suggestedNumber: record.invoiceNumber,
       template: record.template,
       notes: record.notes,
       invoiceClosingLine: record.invoiceClosingLine,
       invoiceFooter: record.invoiceFooter,
+      dueDateMode: 'manual',
     });
     setPage('invoice');
-    setIssueMessage(`New draft prepared to replace ${record.invoiceNumber}.`);
+    setIssueMessage(`Editing archived invoice ${record.invoiceNumber}.`);
   }
 
   return (
@@ -327,7 +345,6 @@ function MainApp(): JSX.Element {
           settings={settings.settings}
           onChange={invoice.update}
           onAddLine={invoice.addLine}
-          onResetDueDate={invoice.resetDueDate}
           error={invoice.error}
           onIssue={() => void issueInvoice()}
           issuing={issuing}
@@ -336,7 +353,7 @@ function MainApp(): JSX.Element {
           onOpenSettings={() => setPage('settings')}
         />
       ) : page === 'archive' ? (
-        <InvoiceArchive onReplace={(id) => void replaceInvoice(id)} />
+        <InvoiceArchive onEdit={(id) => void loadArchivedInvoice(id)} />
       ) : page === 'settings' ? (
         <SettingsForm
           settings={settings.settings}

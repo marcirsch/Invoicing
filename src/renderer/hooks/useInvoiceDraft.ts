@@ -7,7 +7,7 @@ import { isIsoDate } from '../../shared/invoice/dates';
 import { createInvoiceNumberProposal } from '../../shared/invoice/numbering';
 import {
   createServiceLine,
-  refreshUntouchedRatesForCustomer,
+  reconcileCustomerChangeLines,
 } from '../invoice/serviceLineActions';
 
 function createDraft(settings: Settings, customers: Customer[]): InvoiceDraft {
@@ -33,6 +33,7 @@ function createDraft(settings: Settings, customers: Customer[]): InvoiceDraft {
     invoiceClosingLine: settings.invoiceClosingLine,
     invoiceFooter: settings.invoiceFooter,
     dueDateMode: 'automatic',
+    editingInvoiceId: null,
   };
 }
 function validPaymentTerm(days: number): boolean {
@@ -67,7 +68,12 @@ export function useInvoiceDraft(
       previousProposal.current === null ||
       previousProposal.current !== proposal;
     previousProposal.current = proposal;
-    if (!shouldReconcile || draft.suggestedNumber === proposal) return;
+    if (
+      !shouldReconcile ||
+      draft.editingInvoiceId ||
+      draft.suggestedNumber === proposal
+    )
+      return;
     setDraft((current) =>
       current && current.suggestedNumber !== proposal
         ? { ...current, suggestedNumber: proposal }
@@ -89,8 +95,9 @@ export function useInvoiceDraft(
       const next = { ...current, ...change };
       if (change.customerId !== undefined) {
         const customer = change.customer ?? null;
-        next.lines = refreshUntouchedRatesForCustomer(
+        next.lines = reconcileCustomerChangeLines(
           current.lines,
+          change.lines,
           current.customerId,
           change.customerId,
           customer?.defaultRate ?? '',
@@ -114,7 +121,7 @@ export function useInvoiceDraft(
     });
   }
   useEffect(() => {
-    if (!draft) return;
+    if (!draft || draft.editingInvoiceId) return;
     if (
       JSON.stringify(draft.sender) === JSON.stringify(settings.company) &&
       draft.invoiceClosingLine === settings.invoiceClosingLine &&
@@ -154,22 +161,10 @@ export function useInvoiceDraft(
   }, [
     draft?.invoiceDate,
     draft?.dueDateMode,
+    draft?.editingInvoiceId,
     draft?.dueDate,
     settings.paymentTermDays,
   ]);
-  function resetDueDate() {
-    if (
-      !draft ||
-      !isIsoDate(draft.invoiceDate) ||
-      !validPaymentTerm(settings.paymentTermDays)
-    )
-      return;
-    setDraft({
-      ...draft,
-      dueDateMode: 'automatic',
-      dueDate: addCalendarDays(draft.invoiceDate, settings.paymentTermDays),
-    });
-  }
   function addLine() {
     const previous = draft?.lines.at(-1);
     const line = createServiceLine(
@@ -193,7 +188,6 @@ export function useInvoiceDraft(
     draft,
     update,
     addLine,
-    resetDueDate,
     loading,
     error,
     setError,

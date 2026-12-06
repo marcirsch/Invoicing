@@ -52,14 +52,17 @@ describe('DraftStore', () => {
       invoiceClosingLine: '',
       invoiceFooter: '',
       dueDateMode: 'automatic',
+      editingInvoiceId: null,
     };
     await store.save(draft);
     expect(await store.load()).toEqual(draft);
     const savedPath = path.join(directory, 'invoice-draft.json');
     const legacy = structuredClone(draft);
+    delete legacy.editingInvoiceId;
     delete legacy.lines[0]!.rateManuallyEdited;
     await writeFile(savedPath, JSON.stringify({ version: 1, draft: legacy }));
     expect((await store.load())?.lines[0]?.rateManuallyEdited).toBe(true);
+    expect((await store.load())?.editingInvoiceId).toBeNull();
     await store.save(draft);
     const editedDraft = { ...draft, suggestedNumber: 'CUSTOM-2025-42' };
     await store.save(editedDraft);

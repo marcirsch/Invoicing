@@ -4,6 +4,7 @@ import {
   createServiceLine,
   duplicateServiceLine,
   moveServiceLine,
+  reconcileCustomerChangeLines,
   refreshUntouchedRatesForCustomer,
 } from '../../src/renderer/invoice/serviceLineActions';
 
@@ -146,6 +147,47 @@ describe('refreshUntouchedRatesForCustomer', () => {
     expect(refreshUntouchedRatesForCustomer(rows, 'a', 'a', '220', true)).toBe(
       rows,
     );
+  });
+});
+
+describe('reconcileCustomerChangeLines', () => {
+  it('keeps supplied archived rows and rates when the customer changes', () => {
+    const archivedRows: InvoiceLineItem[] = [
+      {
+        id: 'archived-1',
+        description: 'First',
+        hours: '2',
+        rate: '125',
+        serviceDate: '2026-10-01',
+      },
+      {
+        id: 'archived-2',
+        description: 'Second',
+        hours: '3',
+        rate: '140',
+        serviceDate: '2026-10-02',
+      },
+    ];
+    expect(
+      reconcileCustomerChangeLines([], archivedRows, 'old', 'new', '300', true),
+    ).toEqual(archivedRows);
+  });
+
+  it('still refreshes eligible untouched rows for ordinary customer changes', () => {
+    const ordinaryRows = [
+      { ...lines[0]!, rateManuallyEdited: false },
+      { ...lines[1]!, rateManuallyEdited: true },
+      { ...lines[2]! },
+    ];
+    const updated = reconcileCustomerChangeLines(
+      ordinaryRows,
+      undefined,
+      'a',
+      'b',
+      '220',
+      true,
+    );
+    expect(updated.map((line) => line.rate)).toEqual(['220', '160', '180']);
   });
 });
 

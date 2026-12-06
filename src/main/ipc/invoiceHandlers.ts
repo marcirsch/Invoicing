@@ -17,6 +17,7 @@ export function registerInvoiceHandlers(
       input.numberOverride,
       input.replacesInvoiceId ?? null,
       input.transactionId,
+      input.confirmRevision,
     );
   });
   register('archive:list', async () => archive.list());
@@ -41,4 +42,7 @@ export function registerInvoiceHandlers(
     await shell.showItemInFolder(record.pdfPath);
     return true;
   });
+  register('archive:recreate-pdf', async (_event, id) =>
+    issuance.recreateArchivedPdf(z.string().uuid().parse(id)),
+  );
 }

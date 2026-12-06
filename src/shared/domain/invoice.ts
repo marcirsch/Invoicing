@@ -29,6 +29,8 @@ export interface InvoiceDraft {
   invoiceClosingLine: string;
   invoiceFooter: string;
   dueDateMode: 'automatic' | 'manual';
+  /** Archived invoice being edited for a same-number revision, if any. */
+  editingInvoiceId?: string | null;
 }
 export type InvoiceField =
   | 'description'

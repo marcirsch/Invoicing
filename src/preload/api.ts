@@ -80,6 +80,10 @@ const api: IpcApi = {
     ipcRenderer.invoke('archive:open-pdf', id) as Promise<Result<boolean>>,
   revealInvoicePdf: (id) =>
     ipcRenderer.invoke('archive:reveal-pdf', id) as Promise<Result<boolean>>,
+  recreateInvoicePdf: (id) =>
+    ipcRenderer.invoke('archive:recreate-pdf', id) as Promise<
+      Result<'restored' | 'already_available'>
+    >,
 };
 
 contextBridge.exposeInMainWorld('invoicing', api);

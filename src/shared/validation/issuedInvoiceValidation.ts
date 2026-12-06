@@ -8,6 +8,8 @@ const issuedLinesSchema = invoiceDraftSchema.shape.lines.element.omit({
 
 export const issuedInvoiceSchema = z.object({
   schemaVersion: z.literal(1),
+  revision: z.number().int().min(1).default(1),
+  revisionOfInvoiceId: z.string().uuid().nullable().default(null),
   id: z.string().uuid(),
   transactionId: z.string().uuid(),
   sourceDraftId: z.string().uuid(),
@@ -37,10 +39,12 @@ export const issueInvoiceInputSchema = z.object({
   numberOverride: z.string().max(80).optional(),
   replacesInvoiceId: z.string().uuid().nullable().optional(),
   transactionId: z.string().uuid(),
+  confirmRevision: z.boolean().optional().default(false),
 });
 export interface IssueInvoiceInput {
   draft: InvoiceDraft;
   numberOverride?: string;
   replacesInvoiceId?: string | null;
   transactionId: string;
+  confirmRevision?: boolean;
 }

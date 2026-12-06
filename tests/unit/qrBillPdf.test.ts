@@ -6,6 +6,8 @@ import type { IssuedInvoice } from '../../src/shared/domain/issuedInvoice';
 
 const invoice: IssuedInvoice = {
   schemaVersion: 1,
+  revision: 1,
+  revisionOfInvoiceId: null,
   id: 'a0b9d3e1-69db-4e48-8d0b-9fb7ad1d7abc',
   transactionId: 'b0b9d3e1-69db-4e48-8d0b-9fb7ad1d7abc',
   sourceDraftId: 'c0b9d3e1-69db-4e48-8d0b-9fb7ad1d7abc',

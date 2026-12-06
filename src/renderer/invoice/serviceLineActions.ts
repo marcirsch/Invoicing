@@ -22,6 +22,23 @@ export function refreshUntouchedRatesForCustomer(
   );
 }
 
+export function reconcileCustomerChangeLines(
+  currentLines: InvoiceLineItem[],
+  suppliedLines: InvoiceLineItem[] | undefined,
+  previousCustomerId: string | null,
+  nextCustomerId: string | null,
+  customerRate: string,
+  useCustomerDefaultRate: boolean,
+): InvoiceLineItem[] {
+  return refreshUntouchedRatesForCustomer(
+    suppliedLines ?? currentLines,
+    previousCustomerId,
+    nextCustomerId,
+    customerRate,
+    useCustomerDefaultRate,
+  );
+}
+
 /** Creates a fresh invoice service from the enabled template or prior row. */
 export function createServiceLine(
   id: string,

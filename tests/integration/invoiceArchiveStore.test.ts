@@ -50,6 +50,153 @@ describe('InvoiceArchiveStore', () => {
     ]);
   });
 
+  it('restores a missing PDF at the same path without changing archive metadata', async () => {
+    const fixture = await createFixture();
+    await fixture.store.commit(fixture.record, fixture.pdfBytes);
+    await rm(fixture.record.pdfPath);
+    const before = await readFile(
+      path.join(path.dirname(fixture.journalPath), 'issued-invoices.json'),
+      'utf8',
+    );
+
+    await expect(
+      fixture.store.restorePdf(fixture.record.id, fixture.pdfBytes),
+    ).resolves.toBe('restored');
+
+    expect([...(await readFile(fixture.record.pdfPath))]).toEqual([
+      ...fixture.pdfBytes,
+    ]);
+    expect(
+      await readFile(
+        path.join(path.dirname(fixture.journalPath), 'issued-invoices.json'),
+        'utf8',
+      ),
+    ).toBe(before);
+    await expect(fixture.store.list()).resolves.toMatchObject([
+      { id: fixture.record.id, pdfAvailable: true },
+    ]);
+    await expect(
+      fixture.store.restorePdf(fixture.record.id, new Uint8Array([9, 9])),
+    ).resolves.toBe('already_available');
+    expect([...(await readFile(fixture.record.pdfPath))]).toEqual([
+      ...fixture.pdfBytes,
+    ]);
+  });
+
+  it('serializes concurrent repairs and preserves the first installed PDF', async () => {
+    const fixture = await createFixture();
+    await fixture.store.commit(fixture.record, fixture.pdfBytes);
+    await rm(fixture.record.pdfPath);
+    const laterBytes = new Uint8Array([9, 8, 7]);
+
+    await expect(
+      Promise.all([
+        fixture.store.restorePdf(fixture.record.id, fixture.pdfBytes),
+        fixture.store.restorePdf(fixture.record.id, laterBytes),
+      ]),
+    ).resolves.toEqual(['restored', 'already_available']);
+    expect([...(await readFile(fixture.record.pdfPath))]).toEqual([
+      ...fixture.pdfBytes,
+    ]);
+    await expect(fixture.store.list()).resolves.toHaveLength(1);
+  });
+
+  it('recovers a journaled PDF repair without changing archive rows', async () => {
+    const fixture = await createFixture();
+    await fixture.store.commit(fixture.record, fixture.pdfBytes);
+    await rm(fixture.record.pdfPath);
+    const repairBytes = new Uint8Array([4, 8, 15, 16, 23, 42]);
+    const repairPath = path.join(
+      path.dirname(fixture.record.pdfPath),
+      `.${fixture.record.id}.restore.tmp`,
+    );
+    await writeFile(repairPath, repairBytes);
+    const repairJournalPath = path.join(
+      path.dirname(fixture.journalPath),
+      'invoice-pdf-repair-journal.json',
+    );
+    await writeFile(
+      repairJournalPath,
+      JSON.stringify({
+        version: 1,
+        state: 'pdf-written',
+        recordId: fixture.record.id,
+        pdfPath: fixture.record.pdfPath,
+        pdfSha256: createHash('sha256').update(repairBytes).digest('hex'),
+      }),
+    );
+
+    await fixture.store.recover();
+
+    expect([...(await readFile(fixture.record.pdfPath))]).toEqual([
+      ...repairBytes,
+    ]);
+    await expect(fixture.store.list()).resolves.toMatchObject([
+      { id: fixture.record.id, pdfAvailable: true },
+    ]);
+    await expect(readFile(repairJournalPath)).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+  });
+
+  it('loads pre-revision archive records as version 1', async () => {
+    const fixture = await createFixture();
+    const legacyRecord = { ...fixture.record };
+    delete (legacyRecord as Partial<IssuedInvoice>).revision;
+    delete (legacyRecord as Partial<IssuedInvoice>).revisionOfInvoiceId;
+    await writeFile(
+      path.join(path.dirname(fixture.journalPath), 'issued-invoices.json'),
+      JSON.stringify({ version: 1, invoices: [legacyRecord] }),
+    );
+
+    await expect(fixture.store.read(fixture.record.id)).resolves.toMatchObject({
+      revision: 1,
+      revisionOfInvoiceId: null,
+    });
+    await expect(fixture.store.list()).resolves.toMatchObject([
+      { revision: 1 },
+    ]);
+  });
+
+  it('recovers a later revision without replacing the earlier PDF', async () => {
+    const fixture = await createFixture();
+    await fixture.store.commit(fixture.record, fixture.pdfBytes);
+    const revision: IssuedInvoice = {
+      ...fixture.record,
+      id: 'f0b9d3e1-69db-4e48-8d0b-9fb7ad1d7abc',
+      transactionId: 'a1b9d3e1-69db-4e48-8d0b-9fb7ad1d7abc',
+      revision: 2,
+      revisionOfInvoiceId: fixture.record.id,
+      pdfPath: path.join(path.dirname(fixture.record.pdfPath), 'RE-001-v2.pdf'),
+    };
+    const revisionBytes = new Uint8Array([8, 9, 10]);
+    const tempPath = path.join(
+      path.dirname(revision.pdfPath),
+      `.${revision.id}.tmp`,
+    );
+    await writeFile(tempPath, revisionBytes);
+    await writeFile(
+      fixture.journalPath,
+      JSON.stringify({
+        version: 1,
+        state: 'pdf-written',
+        record: revision,
+        pdfSha256: createHash('sha256').update(revisionBytes).digest('hex'),
+      }),
+    );
+
+    await fixture.store.recover();
+
+    expect([...(await readFile(fixture.record.pdfPath))]).toEqual([
+      ...fixture.pdfBytes,
+    ]);
+    expect([...(await readFile(revision.pdfPath))]).toEqual([...revisionBytes]);
+    expect(await fixture.store.list()).toMatchObject([
+      { revision: 1 },
+      { revision: 2 },
+    ]);
+  });
+
   it('cleans a prepared transaction with no final PDF', async () => {
     const fixture = await createFixture();
     await writeFile(fixture.tempPath, fixture.pdfBytes);
@@ -187,6 +334,8 @@ async function createFixture() {
   const target = path.join(root, 'out', 'RE-001.pdf');
   const record: IssuedInvoice = {
     schemaVersion: 1,
+    revision: 1,
+    revisionOfInvoiceId: null,
     id: 'a0b9d3e1-69db-4e48-8d0b-9fb7ad1d7abc',
     transactionId: 'b0b9d3e1-69db-4e48-8d0b-9fb7ad1d7abc',
     sourceDraftId: 'c0b9d3e1-69db-4e48-8d0b-9fb7ad1d7abc',

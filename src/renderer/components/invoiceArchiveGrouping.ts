@@ -38,8 +38,12 @@ export function groupInvoiceArchiveEntries(
     )
     .map(([issueDate, groupEntries]) => ({
       issueDate,
-      entries: groupEntries.sort((left, right) =>
-        invoiceNumberCollator.compare(right.invoiceNumber, left.invoiceNumber),
+      entries: groupEntries.sort(
+        (left, right) =>
+          invoiceNumberCollator.compare(
+            right.invoiceNumber,
+            left.invoiceNumber,
+          ) || right.revision - left.revision,
       ),
     }));
 }

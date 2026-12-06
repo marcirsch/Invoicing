@@ -81,7 +81,6 @@ interface InvoiceWorkspaceProps {
   customers: Customer[];
   onChange(draft: Partial<InvoiceDraft>): void;
   onAddLine(): void;
-  onResetDueDate(): void;
   settings?: Pick<Settings, 'invoicePrefix' | 'invoiceYear' | 'nextSequence'>;
   error: string | null;
   printOnly?: boolean;
@@ -108,7 +107,6 @@ function InvoiceWorkspaceContent({
   customers,
   onChange,
   onAddLine,
-  onResetDueDate,
   settings,
   error,
   printOnly = false,
@@ -152,6 +150,11 @@ function InvoiceWorkspaceContent({
   const proposal = settings
     ? createInvoiceNumberProposal(settings)
     : draft.suggestedNumber;
+  const invoiceCustomers =
+    draft.customer &&
+    !customers.some((customer) => customer.id === draft.customerId)
+      ? [...customers, draft.customer]
+      : customers;
   const currentIssues =
     printOnly || !issueAttempted ? [] : validateIssueDraft(draft).issues;
   const liveIssues = [
@@ -489,7 +492,7 @@ function InvoiceWorkspaceContent({
               }}
             >
               <option value="">Choose a customer</option>
-              {customers.map((item) => (
+              {invoiceCustomers.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>
@@ -511,6 +514,7 @@ function InvoiceWorkspaceContent({
                 issueFor('invoiceNumber') ? 'invoice-number-error' : undefined
               }
               maxLength={80}
+              disabled={Boolean(draft.editingInvoiceId)}
               onChange={(event) =>
                 onChange({ suggestedNumber: event.target.value })
               }
@@ -527,8 +531,15 @@ function InvoiceWorkspaceContent({
               <button
                 type="button"
                 className="proposal-action"
-                disabled={draft.suggestedNumber === proposal}
-                onClick={() => onChange({ suggestedNumber: proposal })}
+                disabled={
+                  !draft.editingInvoiceId && draft.suggestedNumber === proposal
+                }
+                onClick={() =>
+                  onChange({
+                    suggestedNumber: proposal,
+                    editingInvoiceId: null,
+                  })
+                }
               >
                 Use proposal
               </button>
@@ -572,15 +583,6 @@ function InvoiceWorkspaceContent({
               </span>
             )}
           </label>
-          {draft.dueDateMode === 'manual' && (
-            <button
-              type="button"
-              className="secondary"
-              onClick={onResetDueDate}
-            >
-              Use payment term
-            </button>
-          )}
           <label className="field">
             Currency
             <select
@@ -1348,9 +1350,7 @@ function settingsLogo(dataUrl: string | null | undefined): string | null {
 
 function websiteHref(value: string): string {
   const website = value.trim();
-  return /^https?:\/\//i.test(website)
-    ? website
-    : `https://${website}`;
+  return /^https?:\/\//i.test(website) ? website : `https://${website}`;
 }
 
 function PreviewTarget({

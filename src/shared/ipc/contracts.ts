@@ -43,4 +43,7 @@ export interface IpcApi {
   readInvoice(id: string): Promise<Result<IssuedInvoice>>;
   openInvoicePdf(id: string): Promise<Result<boolean>>;
   revealInvoicePdf(id: string): Promise<Result<boolean>>;
+  recreateInvoicePdf(
+    id: string,
+  ): Promise<Result<'restored' | 'already_available'>>;
 }

@@ -1,8 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import type {
-  InvoiceArchiveEntry,
-  IssuedInvoice,
-} from '../../shared/domain/issuedInvoice';
+import type { InvoiceArchiveEntry } from '../../shared/domain/issuedInvoice';
 import { groupInvoiceArchiveEntries } from './invoiceArchiveGrouping';
 
 function showArchiveActionsPopover(
@@ -61,15 +58,16 @@ function showArchiveActionsPopover(
 }
 
 export function InvoiceArchive({
-  onReplace,
+  onEdit,
 }: {
-  onReplace(id: string): void;
+  onEdit(id: string): void;
 }): JSX.Element {
   const [entries, setEntries] = useState<InvoiceArchiveEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<IssuedInvoice | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [openActionsId, setOpenActionsId] = useState<string | null>(null);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
   useLayoutEffect(() => {
     const closeOpenPopovers = () => {
       document
@@ -87,12 +85,34 @@ export function InvoiceArchive({
       setError(null);
     } else setError(result.error.message);
   }
-  async function showDetails(id: string) {
-    const result = await window.invoicing.readInvoice(id);
-    if (result.ok) {
-      setSelected(result.value);
-      setError(null);
-    } else setError(result.error.message);
+  async function restorePdf(entry: InvoiceArchiveEntry) {
+    if (
+      entry.pdfAvailable ||
+      !window.confirm(
+        `Recreate the missing PDF for invoice ${entry.invoiceNumber}?`,
+      )
+    )
+      return;
+    setRestoringId(entry.id);
+    setError(null);
+    setActionMessage(`Recreating PDF for ${entry.invoiceNumber}…`);
+    let result: Awaited<ReturnType<typeof window.invoicing.recreateInvoicePdf>>;
+    try {
+      result = await window.invoicing.recreateInvoicePdf(entry.id);
+    } finally {
+      setRestoringId(null);
+    }
+    if (!result.ok) {
+      setActionMessage(null);
+      setError(result.error.message);
+      return;
+    }
+    await refresh();
+    setActionMessage(
+      result.value === 'restored'
+        ? `PDF for ${entry.invoiceNumber} is available.`
+        : `PDF for ${entry.invoiceNumber} was already available.`,
+    );
   }
   useEffect(() => {
     void refresh();
@@ -145,6 +165,7 @@ export function InvoiceArchive({
       </header>
 
       {error && <p role="alert">{error}</p>}
+      {actionMessage && <p role="status">{actionMessage}</p>}
       {entries.length === 0 && !error && <p>No issued invoices yet.</p>}
 
       {entries.length > 0 && (
@@ -223,6 +244,9 @@ export function InvoiceArchive({
                                 >
                                   {entry.invoiceNumber}
                                 </h4>
+                                <span className="archive-revision-label">
+                                  Version {entry.revision}
+                                </span>
                               </div>
                               <div className="archive-identity-field">
                                 <span className="archive-field-label">
@@ -317,10 +341,10 @@ export function InvoiceArchive({
                                       className="secondary"
                                       onClick={() => {
                                         setOpenActionsId(null);
-                                        void showDetails(entry.id);
+                                        onEdit(entry.id);
                                       }}
                                     >
-                                      Details
+                                      Edit this invoice
                                     </button>
                                     <button
                                       type="button"
@@ -333,17 +357,23 @@ export function InvoiceArchive({
                                         );
                                       }}
                                     >
-                                      Reveal PDF
+                                      Show in folder
                                     </button>
                                     <button
                                       type="button"
                                       className="secondary"
+                                      disabled={
+                                        entry.pdfAvailable ||
+                                        restoringId === entry.id
+                                      }
                                       onClick={() => {
                                         setOpenActionsId(null);
-                                        onReplace(entry.id);
+                                        void restorePdf(entry);
                                       }}
                                     >
-                                      Create replacement
+                                      {restoringId === entry.id
+                                        ? 'Creating replacement…'
+                                        : 'Create replacement'}
                                     </button>
                                   </div>
                                 )}
@@ -364,44 +394,6 @@ export function InvoiceArchive({
             )}
           </div>
         </>
-      )}
-
-      {selected && (
-        <section className="panel" aria-labelledby="archive-detail-heading">
-          <h3 id="archive-detail-heading">Invoice {selected.invoiceNumber}</h3>
-          <p>
-            Issued {new Date(selected.issuedAt).toLocaleString('de-CH')} ·
-            Invoice date {selected.invoiceDate} · Due {selected.dueDate}
-          </p>
-          <p>
-            {selected.sender.name} → {selected.recipient.name}
-          </p>
-          <ul>
-            {selected.lines.map((line, index) => (
-              <li key={line.id}>
-                {line.description}:{' '}
-                {(Number(selected.lineTotalsCents[index]) / 100).toLocaleString(
-                  'de-CH',
-                  {
-                    style: 'currency',
-                    currency: selected.currency,
-                  },
-                )}
-              </li>
-            ))}
-          </ul>
-          <strong>
-            Total:{' '}
-            {(Number(selected.totalCents) / 100).toLocaleString('de-CH', {
-              style: 'currency',
-              currency: selected.currency,
-            })}
-          </strong>
-          {selected.notes && <p>Notes: {selected.notes}</p>}
-          {selected.replacesInvoiceId && (
-            <p>Replaces archived invoice {selected.replacesInvoiceId}</p>
-          )}
-        </section>
       )}
     </section>
   );
