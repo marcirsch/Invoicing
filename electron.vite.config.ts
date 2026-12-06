@@ -1,5 +1,19 @@
 import { defineConfig } from 'electron-vite';
 import react from '@vitejs/plugin-react';
+import { execFileSync } from 'node:child_process';
+import packageJson from './package.json';
+
+function getCommitHash(): string {
+  try {
+    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return 'unknown';
+  }
+}
+
 export default defineConfig({
   main: {},
   preload: {
@@ -16,6 +30,10 @@ export default defineConfig({
   },
   renderer: {
     plugins: [react()],
+    define: {
+      __APP_VERSION__: JSON.stringify(packageJson.version),
+      __APP_COMMIT__: JSON.stringify(getCommitHash()),
+    },
     // Bind to IPv4 so development also works on systems where ::1 is unavailable.
     server: { host: '127.0.0.1' },
   },

@@ -513,6 +513,23 @@ export function SettingsForm({
           {saved ? '✓ Saved' : saving ? 'Saving…' : 'Save settings'}
         </span>
       </button>
+      <footer className="settings-about">
+        <p className="settings-about-signature">
+          Created with love ❤️ by Marci
+        </p>
+        <p className="settings-about-version">
+          v{__APP_VERSION__} <span aria-hidden="true">·</span> commit{' '}
+          <code>{__APP_COMMIT__}</code>
+        </p>
+        <a
+          className="settings-about-repository"
+          href="https://github.com/marcirsch/Invoicing"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Local Invoicing on GitHub ↗
+        </a>
+      </footer>
     </form>
   );
 }
