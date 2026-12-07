@@ -1,6 +1,11 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { InvoiceArchiveEntry } from '../../shared/domain/issuedInvoice';
 import { groupInvoiceArchiveEntries } from './invoiceArchiveGrouping';
+import {
+  reconcileArchiveSelection,
+  toggleArchiveSelection,
+  toggleVisibleArchiveSelection,
+} from './invoiceArchiveSelection';
 
 function showArchiveActionsPopover(
   popover: HTMLElement,
@@ -68,6 +73,16 @@ export function InvoiceArchive({
   const [openActionsId, setOpenActionsId] = useState<string | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<InvoiceArchiveEntry | null>(
+    null,
+  );
+  const [deletePdf, setDeletePdf] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const selectVisibleRef = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     const closeOpenPopovers = () => {
       document
@@ -82,6 +97,12 @@ export function InvoiceArchive({
     const result = await window.invoicing.listInvoices();
     if (result.ok) {
       setEntries(result.value);
+      setSelectedIds((current) =>
+        reconcileArchiveSelection(
+          current,
+          result.value.map((entry) => entry.id),
+        ),
+      );
       setError(null);
     } else setError(result.error.message);
   }
@@ -114,9 +135,61 @@ export function InvoiceArchive({
         : `PDF for ${entry.invoiceNumber} was already available.`,
     );
   }
+  async function printInvoices(ids: string[]) {
+    if (ids.length === 0 || printing) return;
+    setPrinting(true);
+    setError(null);
+    setActionMessage(null);
+    try {
+      const result = await window.invoicing.printInvoices(ids);
+      if (!result.ok) setError(result.error.message);
+      else
+        setActionMessage(
+          result.value === 'cancelled'
+            ? 'Printing canceled.'
+            : `Sent ${ids.length} ${ids.length === 1 ? 'invoice' : 'invoices'} to the print dialog.`,
+        );
+    } catch {
+      setError(
+        'Could not print the selected invoices. Check the printer and try again.',
+      );
+    } finally {
+      setPrinting(false);
+    }
+  }
   useEffect(() => {
     void refresh();
   }, []);
+  useEffect(() => {
+    const dialog = deleteDialogRef.current;
+    if (deleteTarget && dialog && !dialog.open) dialog.showModal();
+  }, [deleteTarget]);
+
+  async function deleteInvoice() {
+    if (!deleteTarget || deleting) return;
+    const target = deleteTarget;
+    setDeleting(true);
+    setError(null);
+    setActionMessage(null);
+    try {
+      const result = await window.invoicing.deleteInvoice(target.id, deletePdf);
+      if (!result.ok) {
+        await refresh();
+        setError(result.error.message);
+        return;
+      }
+      deleteDialogRef.current?.close();
+      await refresh();
+      setActionMessage(
+        `Invoice ${target.invoiceNumber} was deleted${deletePdf ? ' with its PDF' : ''}.`,
+      );
+    } catch {
+      await refresh();
+      setError(`Could not delete invoice ${target.invoiceNumber}.`);
+    } finally {
+      setDeleting(false);
+    }
+  }
   useLayoutEffect(() => {
     if (openActionsId === null) return;
 
@@ -140,14 +213,33 @@ export function InvoiceArchive({
 
   const groups = groupInvoiceArchiveEntries(entries, searchQuery);
   const visibleEntries = groups.flatMap((group) => group.entries);
+  const visibleIds = visibleEntries.map((entry) => entry.id);
+  const selectedVisibleCount = visibleIds.filter((id) =>
+    selectedIds.has(id),
+  ).length;
+  const allVisibleSelected =
+    visibleIds.length > 0 && selectedVisibleCount === visibleIds.length;
+  const someVisibleSelected = selectedVisibleCount > 0 && !allVisibleSelected;
   const missingPdfCount = visibleEntries.filter(
     (entry) => !entry.pdfAvailable,
   ).length;
   let sequence = 0;
 
+  useEffect(() => {
+    if (selectVisibleRef.current)
+      selectVisibleRef.current.indeterminate = someVisibleSelected;
+  }, [someVisibleSelected]);
+
+  useEffect(() => {
+    if (!selectionMode) return;
+    document
+      .querySelector<HTMLInputElement>('.invoice-archive .archive-row-checkbox')
+      ?.focus();
+  }, [selectionMode]);
+
   return (
     <section
-      className="panel invoice-archive"
+      className={`panel invoice-archive${selectionMode ? ' is-selecting' : ''}`}
       aria-labelledby="archive-heading"
     >
       <header className="archive-heading">
@@ -155,17 +247,119 @@ export function InvoiceArchive({
           <h2 id="archive-heading">Issued invoices</h2>
           <p>Grouped by invoice date, newest first.</p>
         </div>
-        {entries.length > 0 && (
-          <p className="archive-count" aria-live="polite">
-            {visibleEntries.length}{' '}
-            {visibleEntries.length === 1 ? 'invoice' : 'invoices'} ·{' '}
-            {missingPdfCount} {missingPdfCount === 1 ? 'PDF' : 'PDFs'} missing
-          </p>
-        )}
+        <div className="archive-heading-actions">
+          {entries.length > 0 && (
+            <p className="archive-count" aria-live="polite">
+              {visibleEntries.length}{' '}
+              {visibleEntries.length === 1 ? 'invoice' : 'invoices'} ·{' '}
+              {missingPdfCount} {missingPdfCount === 1 ? 'PDF' : 'PDFs'} missing
+            </p>
+          )}
+          {entries.length > 0 && !selectionMode && (
+            <button
+              type="button"
+              className="secondary archive-select-button"
+              onClick={() => setSelectionMode(true)}
+            >
+              Select
+            </button>
+          )}
+        </div>
       </header>
+
+      {selectionMode && (
+        <div
+          className="archive-selection-banner"
+          role="group"
+          aria-label="Select invoices to print"
+        >
+          <label className="archive-select-visible">
+            <input
+              ref={selectVisibleRef}
+              type="checkbox"
+              checked={allVisibleSelected}
+              disabled={visibleIds.length === 0 || printing}
+              aria-label="Select all invoices in current results"
+              onChange={() =>
+                setSelectedIds((current) =>
+                  toggleVisibleArchiveSelection(current, visibleIds),
+                )
+              }
+            />
+            Select all
+          </label>
+          <p className="archive-selection-count" aria-live="polite">
+            {selectedIds.size} selected
+          </p>
+          <div className="archive-selection-actions">
+            <button
+              type="button"
+              className="primary"
+              disabled={selectedIds.size === 0 || printing}
+              onClick={() => void printInvoices([...selectedIds])}
+            >
+              {printing ? 'Printing…' : 'Print selected'}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={printing}
+              onClick={() => {
+                setSelectedIds(new Set());
+                setSelectionMode(false);
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       {error && <p role="alert">{error}</p>}
       {actionMessage && <p role="status">{actionMessage}</p>}
+      <dialog
+        ref={deleteDialogRef}
+        className="archive-delete-dialog"
+        aria-labelledby="archive-delete-title"
+        aria-describedby="archive-delete-description"
+        onClose={() => {
+          setDeleteTarget(null);
+          setDeletePdf(true);
+          setDeleting(false);
+        }}
+      >
+        <h3 id="archive-delete-title">Delete invoice?</h3>
+        <p id="archive-delete-description">
+          Delete invoice {deleteTarget?.invoiceNumber} from the archive?
+        </p>
+        <label className="archive-delete-file-option">
+          <input
+            type="checkbox"
+            checked={deletePdf}
+            disabled={deleting}
+            onChange={(event) => setDeletePdf(event.currentTarget.checked)}
+          />
+          Also delete the invoice file
+        </label>
+        <div className="archive-delete-dialog-actions">
+          <button
+            type="button"
+            className="secondary"
+            disabled={deleting}
+            onClick={() => deleteDialogRef.current?.close()}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="danger"
+            disabled={deleting}
+            onClick={() => void deleteInvoice()}
+          >
+            {deleting ? 'Deleting…' : 'Delete'}
+          </button>
+        </div>
+      </dialog>
       {entries.length === 0 && !error && <p>No issued invoices yet.</p>}
 
       {entries.length > 0 && (
@@ -226,6 +420,20 @@ export function InvoiceArchive({
                             className="archive-invoice-row"
                             aria-labelledby={invoiceHeadingId}
                           >
+                            {selectionMode && (
+                              <input
+                                className="archive-row-checkbox"
+                                type="checkbox"
+                                checked={selectedIds.has(entry.id)}
+                                disabled={printing}
+                                aria-label={`Select invoice ${entry.invoiceNumber}, version ${entry.revision}`}
+                                onChange={() =>
+                                  setSelectedIds((current) =>
+                                    toggleArchiveSelection(current, entry.id),
+                                  )
+                                }
+                              />
+                            )}
                             <span
                               className="archive-sequence"
                               aria-label={`Position ${sequence} of ${visibleEntries.length}`}
@@ -339,6 +547,17 @@ export function InvoiceArchive({
                                     <button
                                       type="button"
                                       className="secondary"
+                                      disabled={printing}
+                                      onClick={() => {
+                                        setOpenActionsId(null);
+                                        void printInvoices([entry.id]);
+                                      }}
+                                    >
+                                      Print invoice
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="secondary"
                                       onClick={() => {
                                         setOpenActionsId(null);
                                         onEdit(entry.id);
@@ -374,6 +593,17 @@ export function InvoiceArchive({
                                       {restoringId === entry.id
                                         ? 'Creating replacement…'
                                         : 'Create replacement'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="secondary archive-delete-action"
+                                      onClick={() => {
+                                        setOpenActionsId(null);
+                                        setDeletePdf(true);
+                                        setDeleteTarget(entry);
+                                      }}
+                                    >
+                                      Delete
                                     </button>
                                   </div>
                                 )}

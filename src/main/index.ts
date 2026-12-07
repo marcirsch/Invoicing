@@ -9,6 +9,7 @@ import { CustomerCsvService } from './services/customerCsvService';
 import { DraftStore } from './services/draftStore';
 import { InvoiceArchiveStore } from './services/invoiceArchiveStore';
 import { InvoiceIssuanceService } from './services/invoiceIssuanceService';
+import { InvoicePrintService } from './services/invoicePrintService';
 import { renderInvoicePdf } from './services/invoicePdfService';
 
 const smokeTestMode = process.argv.includes('--smoke-test');
@@ -106,7 +107,15 @@ app.whenReady().then(() => {
     archive,
     (invoice) => renderInvoicePdf(rendererUrl, invoice),
   );
-  registerHandlers(store, new CustomerCsvService(), drafts, archive, issuance);
+  const printing = new InvoicePrintService(rendererUrl);
+  registerHandlers(
+    store,
+    new CustomerCsvService(),
+    drafts,
+    archive,
+    issuance,
+    printing,
+  );
   createWindow();
   app.on('activate', () => {
     if (!BrowserWindow.getAllWindows().length) createWindow();

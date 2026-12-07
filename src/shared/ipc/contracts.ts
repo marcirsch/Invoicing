@@ -40,10 +40,12 @@ export interface IpcApi {
   issueInvoice(input: IssueInvoiceInput): Promise<Result<IssuedInvoice>>;
   listInvoices(): Promise<Result<InvoiceArchiveEntry[]>>;
   clearInvoiceArchive(): Promise<Result<boolean>>;
+  deleteInvoice(id: string, deletePdf: boolean): Promise<Result<boolean>>;
   readInvoice(id: string): Promise<Result<IssuedInvoice>>;
   openInvoicePdf(id: string): Promise<Result<boolean>>;
   revealInvoicePdf(id: string): Promise<Result<boolean>>;
   recreateInvoicePdf(
     id: string,
   ): Promise<Result<'restored' | 'already_available'>>;
+  printInvoices(ids: string[]): Promise<Result<'printed' | 'cancelled'>>;
 }

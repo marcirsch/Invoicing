@@ -230,6 +230,28 @@ export class InvoiceArchiveStore {
     this.tail = operation.catch(() => undefined);
     return operation;
   }
+  deleteInvoice(id: string, deletePdf: boolean): Promise<void> {
+    const operation = this.tail.then(async () => {
+      await this.recoverInternal();
+      const records = await this.readRecords();
+      const record = records.find((item) => item.id === id);
+      if (!record) throw new Error('Issued invoice was not found.');
+
+      const payload = persistedInvoiceArchiveSchema.parse({
+        version: 1,
+        invoices: records.filter((item) => item.id !== id),
+      });
+      const tempIndex = `${this.indexPath}.tmp`;
+      await fs.writeFile(tempIndex, JSON.stringify(payload, null, 2), {
+        flag: 'wx',
+      });
+      await fs.rename(tempIndex, this.indexPath);
+
+      if (deletePdf) await fs.rm(record.pdfPath, { force: true });
+    });
+    this.tail = operation.catch(() => undefined);
+    return operation;
+  }
   clearIndex(): Promise<void> {
     const operation = this.tail.then(async () => {
       await this.recoverInternal();

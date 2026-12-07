@@ -980,7 +980,7 @@ td {
 }
 .invoice-recipient-block {
   max-width: none;
-  padding-top: 31mm;
+  padding-top: calc(31mm + 1.45em + 1.8125em + 0.3em);
   text-align: left;
 }
 .invoice-recipient-block .preview-customer {
@@ -1129,6 +1129,9 @@ td {
 }
 .preview-customer {
   min-height: 0;
+}
+.invoice-customer-name {
+  font-weight: 700;
 }
 .preview-target {
   min-height: 0;
@@ -1403,6 +1406,10 @@ td {
     break-after: auto;
     page-break-after: auto;
   }
+  .invoice-print-document + .invoice-print-document {
+    break-before: page;
+    page-break-before: always;
+  }
 }
 @media (max-width: 680px) {
   .invoice-workspace {
@@ -1550,6 +1557,54 @@ td {
   font-size: 0.9rem;
   white-space: nowrap;
 }
+.archive-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.archive-select-button {
+  flex: 0 0 auto;
+}
+.archive-selection-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0 0 1.1rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+.archive-select-visible {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.archive-selection-count {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+.archive-selection-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.archive-select-visible input,
+.archive-row-checkbox {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent);
+}
+.archive-row-checkbox {
+  justify-self: center;
+}
 .archive-search {
   display: grid;
   gap: 0.4rem;
@@ -1652,6 +1707,19 @@ td {
   border: 1px solid var(--border);
   border-radius: 9px;
   background: var(--surface);
+}
+.invoice-archive.is-selecting .archive-row-item {
+  width: max(100%, 900px);
+}
+.invoice-archive.is-selecting .archive-invoice-row {
+  grid-template-columns:
+    24px
+    38px
+    minmax(160px, 1.3fr)
+    minmax(104px, 0.85fr)
+    minmax(112px, 0.9fr)
+    minmax(92px, 0.75fr)
+    minmax(295px, 1.45fr);
 }
 .archive-sequence {
   display: inline-flex;
@@ -1800,6 +1868,45 @@ td {
   background: var(--surface-subtle);
   filter: none;
 }
+.archive-delete-action {
+  color: var(--danger);
+}
+.archive-delete-dialog {
+  width: min(420px, calc(100vw - 2rem));
+  padding: 1.35rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 16px 48px rgb(20 35 55 / 25%);
+}
+.archive-delete-dialog::backdrop {
+  background: rgb(15 23 42 / 48%);
+}
+.archive-delete-dialog h3 {
+  margin: 0 0 0.65rem;
+}
+.archive-delete-dialog p {
+  margin: 0 0 1rem;
+  overflow-wrap: anywhere;
+}
+.archive-delete-file-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+.archive-delete-file-option input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.archive-delete-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
 .archive-no-results {
   margin: 0;
   color: var(--muted);
@@ -1809,6 +1916,13 @@ td {
   .invoice-archive .archive-heading {
     flex-direction: column;
     gap: 0.4rem;
+  }
+  .archive-heading-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .archive-selection-actions {
+    margin-left: auto;
   }
   .invoice-archive .archive-heading .archive-count {
     white-space: normal;

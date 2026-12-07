@@ -74,6 +74,10 @@ const api: IpcApi = {
     >,
   clearInvoiceArchive: () =>
     ipcRenderer.invoke('archive:clear') as Promise<Result<boolean>>,
+  deleteInvoice: (id, deletePdf) =>
+    ipcRenderer.invoke('archive:delete', id, deletePdf) as Promise<
+      Result<boolean>
+    >,
   readInvoice: (id) =>
     ipcRenderer.invoke('archive:read', id) as Promise<Result<IssuedInvoice>>,
   openInvoicePdf: (id) =>
@@ -83,6 +87,10 @@ const api: IpcApi = {
   recreateInvoicePdf: (id) =>
     ipcRenderer.invoke('archive:recreate-pdf', id) as Promise<
       Result<'restored' | 'already_available'>
+    >,
+  printInvoices: (ids) =>
+    ipcRenderer.invoke('archive:print', ids) as Promise<
+      Result<'printed' | 'cancelled'>
     >,
 };
 

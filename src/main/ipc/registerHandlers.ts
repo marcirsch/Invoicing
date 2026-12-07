@@ -14,6 +14,7 @@ import {
   InvoiceIssuanceService,
 } from '../services/invoiceIssuanceService';
 import { registerInvoiceHandlers } from './invoiceHandlers';
+import type { InvoicePrintService } from '../services/invoicePrintService';
 
 function safeFailure(error: unknown, fallback: string) {
   if (error instanceof InvoiceIssueError)
@@ -74,6 +75,7 @@ export function registerHandlers(
   drafts: DraftStore,
   archive?: InvoiceArchiveStore,
   issuance?: InvoiceIssuanceService,
+  printService?: Pick<InvoicePrintService, 'printInvoices'>,
 ): void {
   const register = (
     channel: string,
@@ -91,11 +93,15 @@ export function registerHandlers(
           ? 'Could not complete the customer operation. Check the selected file and its permissions.'
           : channel === 'archive:clear'
             ? 'Could not delete the issued invoice list. Check app data access and try again.'
-            : channel === 'invoice:issue'
-              ? 'Could not issue the invoice. Your draft is retained; check the archive folder and try again.'
-              : channel === 'archive:recreate-pdf'
-                ? 'Could not recreate the archived PDF. Check the archive folder and try again.'
-                : 'Could not read or save settings.';
+            : channel === 'archive:delete'
+              ? 'Could not delete the invoice. Check archive file access and try again.'
+              : channel === 'invoice:issue'
+                ? 'Could not issue the invoice. Your draft is retained; check the archive folder and try again.'
+                : channel === 'archive:recreate-pdf'
+                  ? 'Could not recreate the archived PDF. Check the archive folder and try again.'
+                  : channel === 'archive:print'
+                    ? 'Could not print the selected invoices. Check the printer and try again.'
+                    : 'Could not read or save settings.';
         return safeFailure(error, fallback);
       }
     });
@@ -123,7 +129,8 @@ export function registerHandlers(
   register('draft:save', async (_event, payload) =>
     drafts.save(invoiceDraftSchema.parse(payload)),
   );
-  if (archive && issuance) registerInvoiceHandlers(register, archive, issuance);
+  if (archive && issuance)
+    registerInvoiceHandlers(register, archive, issuance, printService);
 }
 
 export type HandlerRegistrar = (

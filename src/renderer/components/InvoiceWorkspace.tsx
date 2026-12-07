@@ -25,6 +25,8 @@ import {
   calculateInvoiceTotal,
   formatCurrency,
 } from '../../shared/invoice/money';
+import { formatInvoicePhone } from '../../shared/invoice/formatPhone';
+import { formatInvoiceIban } from '../../shared/invoice/formatIban';
 import {
   duplicateServiceLine,
   moveServiceLine,
@@ -86,6 +88,8 @@ interface InvoiceWorkspaceProps {
   error: string | null;
   printOnly?: boolean;
   onIssue?: () => void;
+  recentlyIssuedInvoiceId?: string | null;
+  onOpenIssuedInvoice?: () => void;
   issuing?: boolean;
   issueMessage?: string | null;
   issueIssues?: IssueIssue[];
@@ -113,6 +117,8 @@ function InvoiceWorkspaceContent({
   error,
   printOnly = false,
   onIssue,
+  recentlyIssuedInvoiceId,
+  onOpenIssuedInvoice,
   issuing = false,
   issueMessage,
   issueIssues = [],
@@ -946,13 +952,24 @@ function InvoiceWorkspaceContent({
                   : `Total unavailable · ${draft.currency}`}
               </span>
             </div>
+            {recentlyIssuedInvoiceId && onOpenIssuedInvoice && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={onOpenIssuedInvoice}
+              >
+                Open Invoice
+              </button>
+            )}
             <button
               type="button"
               disabled={issuing}
               onClick={() => {
                 if (
                   window.confirm(
-                    'Issue this invoice now? The issued PDF and snapshot are permanent.',
+                    draft.editingInvoiceId
+                      ? 'Create the next version of this archived invoice? The earlier archived invoice and PDF will remain unchanged.'
+                      : 'Issue this invoice now? The issued PDF and snapshot are permanent.',
                   )
                 ) {
                   setAttemptedDraftId(draft.id);
@@ -1037,16 +1054,10 @@ function InvoiceWorkspaceContent({
                           <br />
                           {draft.sender.address.postalCode}{' '}
                           {draft.sender.address.city}
-                          {draft.sender.address.country && (
-                            <>
-                              <br />
-                              {draft.sender.address.country}
-                            </>
-                          )}
                           {draft.sender.phone && (
                             <>
                               <br />
-                              {draft.sender.phone}
+                              {formatInvoicePhone(draft.sender.phone)}
                             </>
                           )}
                           {draft.sender.email && (
@@ -1066,7 +1077,9 @@ function InvoiceWorkspaceContent({
                           {draft.sender.iban && (
                             <>
                               <br />
-                              <b>IBAN: {draft.sender.iban}</b>
+                              <b>
+                                IBAN: {formatInvoiceIban(draft.sender.iban)}
+                              </b>
                             </>
                           )}
                           {draft.sender.bankName && (
@@ -1084,7 +1097,7 @@ function InvoiceWorkspaceContent({
                             label="Select invoice customer"
                             printOnly={printOnly}
                           >
-                            <strong>
+                            <strong className="invoice-customer-name">
                               {draft.customer?.name ?? 'Customer'}
                             </strong>
                           </PreviewTarget>
@@ -1103,7 +1116,7 @@ function InvoiceWorkspaceContent({
                             {draft.customer?.phone && (
                               <>
                                 <br />
-                                {draft.customer.phone}
+                                {formatInvoicePhone(draft.customer.phone)}
                               </>
                             )}
                           </p>

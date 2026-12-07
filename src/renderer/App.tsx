@@ -18,7 +18,37 @@ type Page = 'customers' | 'settings' | 'invoice' | 'archive';
 export default function App(): JSX.Element {
   const isPrintRoute =
     new URLSearchParams(window.location.search).get('printInvoice') === '1';
-  return isPrintRoute ? <InvoicePrint /> : <MainApp />;
+  const isBatchPrintRoute =
+    new URLSearchParams(window.location.search).get('printInvoices') === '1';
+  return isBatchPrintRoute ? (
+    <InvoiceBatchPrint />
+  ) : isPrintRoute ? (
+    <InvoicePrint />
+  ) : (
+    <MainApp />
+  );
+}
+
+function toPrintDraft(printInvoice: IssuedInvoice) {
+  return {
+    id: printInvoice.id,
+    invoiceDate: printInvoice.invoiceDate,
+    dueDate: printInvoice.dueDate,
+    currency: printInvoice.currency,
+    suggestedNumber: printInvoice.invoiceNumber,
+    customerId: printInvoice.recipient.id,
+    customer: printInvoice.recipient,
+    sender: {
+      ...printInvoice.sender,
+      logoDataUrl: printInvoice.sender.logoDataUrl ?? null,
+    },
+    lines: printInvoice.lines,
+    template: printInvoice.template,
+    notes: printInvoice.notes,
+    invoiceClosingLine: printInvoice.invoiceClosingLine,
+    invoiceFooter: printInvoice.invoiceFooter,
+    dueDateMode: 'manual' as const,
+  };
 }
 
 function InvoicePrint(): JSX.Element {
@@ -41,31 +71,49 @@ function InvoicePrint(): JSX.Element {
   if (!printInvoice) return <p>Preparing invoice for print…</p>;
   return (
     <InvoiceWorkspace
-      draft={{
-        id: printInvoice.id,
-        invoiceDate: printInvoice.invoiceDate,
-        dueDate: printInvoice.dueDate,
-        currency: printInvoice.currency,
-        suggestedNumber: printInvoice.invoiceNumber,
-        customerId: printInvoice.recipient.id,
-        customer: printInvoice.recipient,
-        sender: {
-          ...printInvoice.sender,
-          logoDataUrl: printInvoice.sender.logoDataUrl ?? null,
-        },
-        lines: printInvoice.lines,
-        template: printInvoice.template,
-        notes: printInvoice.notes,
-        invoiceClosingLine: printInvoice.invoiceClosingLine,
-        invoiceFooter: printInvoice.invoiceFooter,
-        dueDateMode: 'manual',
-      }}
+      draft={toPrintDraft(printInvoice)}
       customers={[printInvoice.recipient]}
       onChange={() => undefined}
       onAddLine={() => undefined}
       error={null}
       printOnly
     />
+  );
+}
+
+function InvoiceBatchPrint(): JSX.Element {
+  const [printInvoices, setPrintInvoices] = useState<IssuedInvoice[]>([]);
+  useEffect(() => {
+    window.__setPrintInvoices = (serialized) => {
+      try {
+        const parsed = issuedInvoiceSchema
+          .array()
+          .safeParse(JSON.parse(serialized) as unknown);
+        if (parsed.success) setPrintInvoices(parsed.data);
+      } catch {
+        setPrintInvoices([]);
+      }
+    };
+    return () => {
+      delete window.__setPrintInvoices;
+    };
+  }, []);
+  if (printInvoices.length === 0) return <p>Preparing invoices for print…</p>;
+  return (
+    <div className="invoice-print-batch">
+      {printInvoices.map((printInvoice) => (
+        <div className="invoice-print-document" key={printInvoice.id}>
+          <InvoiceWorkspace
+            draft={toPrintDraft(printInvoice)}
+            customers={[printInvoice.recipient]}
+            onChange={() => undefined}
+            onAddLine={() => undefined}
+            error={null}
+            printOnly
+          />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -84,7 +132,18 @@ function MainApp(): JSX.Element {
   const [issuing, setIssuing] = useState(false);
   const [issueMessage, setIssueMessage] = useState<string | null>(null);
   const [serverIssues, setServerIssues] = useState<IssueIssue[]>([]);
+  const [recentlyIssuedInvoiceId, setRecentlyIssuedInvoiceId] = useState<
+    string | null
+  >(null);
   const transactionId = useRef<string | null>(null);
+  const openInvoiceTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (openInvoiceTimer.current !== null)
+        window.clearTimeout(openInvoiceTimer.current);
+    },
+    [],
+  );
   useEffect(() => {
     if (settings.loading) return;
     if (settings.settings.appearance === 'system')
@@ -218,24 +277,8 @@ function MainApp(): JSX.Element {
     let result = await window.invoicing.issueInvoice({
       draft: invoice.draft,
       transactionId: transactionId.current,
+      confirmRevision: Boolean(invoice.draft.editingInvoiceId),
     });
-    if (!result.ok && result.error.code === 'revision_confirmation_required') {
-      setIssuing(false);
-      const confirmed = window.confirm(
-        `${result.error.message} The earlier archived invoice and PDF will remain unchanged. Continue?`,
-      );
-      if (!confirmed) {
-        setIssueMessage('Reissue canceled. Your draft is unchanged.');
-        return;
-      }
-      setIssuing(true);
-      setIssueMessage('Creating the next archived invoice version…');
-      result = await window.invoicing.issueInvoice({
-        draft: invoice.draft,
-        transactionId: transactionId.current,
-        confirmRevision: true,
-      });
-    }
     setIssuing(false);
     if (!result.ok) {
       setIssueMessage(result.error.message);
@@ -252,10 +295,20 @@ function MainApp(): JSX.Element {
     }
     transactionId.current = null;
     setIssueMessage(`Invoice ${result.value.invoiceNumber} was issued.`);
-    const open = window.confirm(
-      'Invoice issued successfully. Open the archived PDF now?',
+    setRecentlyIssuedInvoiceId(result.value.id);
+    if (openInvoiceTimer.current !== null)
+      window.clearTimeout(openInvoiceTimer.current);
+    openInvoiceTimer.current = window.setTimeout(() => {
+      setRecentlyIssuedInvoiceId(null);
+      openInvoiceTimer.current = null;
+    }, 10_000);
+  }
+  async function openRecentlyIssuedInvoice() {
+    if (!recentlyIssuedInvoiceId) return;
+    const result = await window.invoicing.openInvoicePdf(
+      recentlyIssuedInvoiceId,
     );
-    if (open) await window.invoicing.openInvoicePdf(result.value.id);
+    if (!result.ok) setIssueMessage(result.error.message);
   }
   async function loadArchivedInvoice(id: string) {
     if (
@@ -348,6 +401,8 @@ function MainApp(): JSX.Element {
           onApplyDefaultDueDate={invoice.applyDefaultDueDate}
           error={invoice.error}
           onIssue={() => void issueInvoice()}
+          recentlyIssuedInvoiceId={recentlyIssuedInvoiceId}
+          onOpenIssuedInvoice={() => void openRecentlyIssuedInvoice()}
           issuing={issuing}
           issueMessage={issueMessage}
           issueIssues={serverIssues}
