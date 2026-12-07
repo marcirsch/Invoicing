@@ -40,6 +40,7 @@ export interface InvoiceArchiveEntry {
   invoiceNumber: string;
   revision: number;
   customerLabel: string;
+  issuedAt: string;
   issueDate: string;
   dueDate: string;
   totalCents: string;

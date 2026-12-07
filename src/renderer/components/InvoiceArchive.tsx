@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { InvoiceArchiveEntry } from '../../shared/domain/issuedInvoice';
-import { groupInvoiceArchiveEntries } from './invoiceArchiveGrouping';
+import {
+  groupInvoiceArchiveEntries,
+  isValidInvoiceArchiveDateRange,
+} from './invoiceArchiveGrouping';
+import type { InvoiceArchiveDateFilter } from './invoiceArchiveGrouping';
 import {
   reconcileArchiveSelection,
   toggleArchiveSelection,
@@ -70,6 +74,13 @@ export function InvoiceArchive({
   const [entries, setEntries] = useState<InvoiceArchiveEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [dateFilter, setDateFilter] = useState<InvoiceArchiveDateFilter>({
+    type: 'all',
+  });
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [customRangeOpen, setCustomRangeOpen] = useState(false);
+  const [draftStartDate, setDraftStartDate] = useState('');
+  const [draftEndDate, setDraftEndDate] = useState('');
   const [openActionsId, setOpenActionsId] = useState<string | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
@@ -79,6 +90,7 @@ export function InvoiceArchive({
   const [deletePdf, setDeletePdf] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
+  const filterTriggerRef = useRef<HTMLButtonElement>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [selectionMode, setSelectionMode] = useState(false);
   const [printing, setPrinting] = useState(false);
@@ -93,6 +105,22 @@ export function InvoiceArchive({
     closeOpenPopovers();
     return closeOpenPopovers;
   }, []);
+  useLayoutEffect(() => {
+    if (!filterOpen) return;
+    const popover = document.getElementById('archive-date-filter-popover');
+    const trigger = filterTriggerRef.current;
+    if (!popover || !trigger) return;
+
+    showArchiveActionsPopover(popover, trigger, () => {
+      setFilterOpen(false);
+      setCustomRangeOpen(false);
+      setDraftStartDate('');
+      setDraftEndDate('');
+    });
+    return () => {
+      if (popover.matches(':popover-open')) popover.hidePopover();
+    };
+  }, [filterOpen]);
   async function refresh() {
     const result = await window.invoicing.listInvoices();
     if (result.ok) {
@@ -211,7 +239,7 @@ export function InvoiceArchive({
     };
   }, [openActionsId]);
 
-  const groups = groupInvoiceArchiveEntries(entries, searchQuery);
+  const groups = groupInvoiceArchiveEntries(entries, searchQuery, dateFilter);
   const visibleEntries = groups.flatMap((group) => group.entries);
   const visibleIds = visibleEntries.map((entry) => entry.id);
   const selectedVisibleCount = visibleIds.filter((id) =>
@@ -224,6 +252,37 @@ export function InvoiceArchive({
     (entry) => !entry.pdfAvailable,
   ).length;
   let sequence = 0;
+  const customRangeValid = isValidInvoiceArchiveDateRange(
+    draftStartDate,
+    draftEndDate,
+  );
+  const dateFilterLabel = {
+    all: 'All invoices',
+    'current-month': 'Current month',
+    'last-month': 'Last month',
+    today: 'Created today',
+    custom: 'Custom range',
+  }[dateFilter.type];
+
+  function openDateFilter() {
+    if (dateFilter.type === 'custom') {
+      setDraftStartDate(dateFilter.startDate);
+      setDraftEndDate(dateFilter.endDate);
+    } else {
+      setDraftStartDate('');
+      setDraftEndDate('');
+    }
+    setCustomRangeOpen(dateFilter.type === 'custom');
+    setFilterOpen(true);
+  }
+
+  function closeDateFilter() {
+    document.getElementById('archive-date-filter-popover')?.hidePopover();
+    setFilterOpen(false);
+    setCustomRangeOpen(false);
+    setDraftStartDate('');
+    setDraftEndDate('');
+  }
 
   useEffect(() => {
     if (selectVisibleRef.current)
@@ -364,16 +423,124 @@ export function InvoiceArchive({
 
       {entries.length > 0 && (
         <>
-          <div className="archive-search">
-            <label htmlFor="archive-search">Search invoices</label>
-            <input
-              id="archive-search"
-              type="search"
-              value={searchQuery}
-              placeholder="Invoice number or customer"
-              autoComplete="off"
-              onChange={(event) => setSearchQuery(event.currentTarget.value)}
-            />
+          <div className="archive-toolbar">
+            <div className="archive-search">
+              <label htmlFor="archive-search">Search invoices</label>
+              <input
+                id="archive-search"
+                type="search"
+                value={searchQuery}
+                placeholder="Invoice number or customer"
+                autoComplete="off"
+                onChange={(event) => setSearchQuery(event.currentTarget.value)}
+              />
+            </div>
+            <div className="archive-filter-control">
+              <span className="archive-filter-label">Date filter</span>
+              <button
+                ref={filterTriggerRef}
+                type="button"
+                className="secondary archive-filter-trigger"
+                aria-controls="archive-date-filter-popover"
+                aria-expanded={filterOpen}
+                onClick={() => {
+                  if (filterOpen) closeDateFilter();
+                  else openDateFilter();
+                }}
+              >
+                Filter: {dateFilterLabel}
+              </button>
+              {filterOpen && (
+                <div
+                  id="archive-date-filter-popover"
+                  className="archive-menu-content archive-date-filter-popover"
+                  {...({ popover: 'auto' } as Record<string, string>)}
+                  aria-label="Filter invoices by date"
+                >
+                  {(
+                    [
+                      ['all', 'All invoices'],
+                      ['current-month', 'Current month'],
+                      ['last-month', 'Last month'],
+                      ['today', 'Created today'],
+                    ] as const
+                  ).map(([type, label]) => (
+                    <button
+                      key={type}
+                      type="button"
+                      className="secondary"
+                      aria-pressed={dateFilter.type === type}
+                      onClick={() => {
+                        setDateFilter({ type });
+                        closeDateFilter();
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="secondary"
+                    aria-pressed={dateFilter.type === 'custom'}
+                    onClick={() => {
+                      setCustomRangeOpen(true);
+                      if (dateFilter.type === 'custom') {
+                        setDraftStartDate(dateFilter.startDate);
+                        setDraftEndDate(dateFilter.endDate);
+                      }
+                    }}
+                  >
+                    Custom range
+                  </button>
+                  {customRangeOpen && (
+                    <div className="archive-custom-date-range">
+                      <label htmlFor="archive-date-start">Start date</label>
+                      <input
+                        id="archive-date-start"
+                        type="date"
+                        value={draftStartDate}
+                        onChange={(event) =>
+                          setDraftStartDate(event.currentTarget.value)
+                        }
+                      />
+                      <label htmlFor="archive-date-end">End date</label>
+                      <input
+                        id="archive-date-end"
+                        type="date"
+                        value={draftEndDate}
+                        onChange={(event) =>
+                          setDraftEndDate(event.currentTarget.value)
+                        }
+                      />
+                      <div className="archive-date-filter-actions">
+                        <button
+                          type="button"
+                          className="primary"
+                          disabled={!customRangeValid}
+                          onClick={() => {
+                            setDateFilter({
+                              type: 'custom',
+                              startDate: draftStartDate,
+                              endDate: draftEndDate,
+                            });
+                            closeDateFilter();
+                          }}
+                        >
+                          Apply
+                        </button>
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={closeDateFilter}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           <div

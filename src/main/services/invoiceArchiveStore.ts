@@ -50,6 +50,7 @@ export class InvoiceArchiveStore {
         invoiceNumber: record.invoiceNumber,
         revision: record.revision,
         customerLabel: record.recipient.name,
+        issuedAt: record.issuedAt,
         issueDate: record.invoiceDate,
         dueDate: record.dueDate,
         totalCents: record.totalCents,

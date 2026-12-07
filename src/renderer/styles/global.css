@@ -1605,13 +1605,22 @@ td {
 .archive-row-checkbox {
   justify-self: center;
 }
+.archive-toolbar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+}
 .archive-search {
   display: grid;
   gap: 0.4rem;
   max-width: 370px;
-  margin: 0 0 1.5rem;
+  flex: 1 1 260px;
+  margin: 0;
 }
 .archive-search label,
+.archive-filter-label,
 .archive-field-label {
   color: var(--muted);
   font-size: 0.75rem;
@@ -1627,6 +1636,48 @@ td {
   border-radius: 7px;
   background: var(--surface);
   color: var(--text);
+}
+.archive-filter-control {
+  position: relative;
+  display: grid;
+  gap: 0.4rem;
+  min-width: 170px;
+}
+.archive-filter-trigger {
+  min-height: 42px;
+  white-space: nowrap;
+}
+.archive-date-filter-popover {
+  min-width: min(270px, calc(100vw - 1rem));
+}
+.archive-custom-date-range {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.55rem 0.45rem 0.25rem;
+  border-top: 1px solid var(--border);
+}
+.archive-custom-date-range label {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+.archive-custom-date-range input {
+  width: 100%;
+  min-height: 38px;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+.archive-date-filter-actions {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+}
+.archive-date-filter-actions button {
+  justify-content: center;
+  min-height: 38px;
 }
 .archive-date-groups {
   display: grid;
@@ -1923,6 +1974,14 @@ td {
   }
   .archive-selection-actions {
     margin-left: auto;
+  }
+  .archive-toolbar {
+    align-items: stretch;
+  }
+  .archive-search,
+  .archive-filter-control {
+    flex-basis: 100%;
+    max-width: none;
   }
   .invoice-archive .archive-heading .archive-count {
     white-space: normal;

@@ -27,6 +27,7 @@ describe('InvoiceArchiveStore', () => {
         id: fixture.record.id,
         invoiceNumber: fixture.record.invoiceNumber,
         customerLabel: fixture.record.recipient.name,
+        issuedAt: fixture.record.issuedAt,
         issueDate: fixture.record.invoiceDate,
         dueDate: fixture.record.dueDate,
         totalCents: fixture.record.totalCents,
