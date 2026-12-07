@@ -24,7 +24,7 @@ Review [plans/](plans/) for the latest feature brief, plan, or other work in pro
 | `swissqrbill` 4.4.1 with PDFKit 0.17.2 | QR-bill payment page (MIT, Node.js >=18; ESM PDF entry) |
 | `@cantoo/pdf-lib` 2.11.1 | QR-bill page assembly (actively maintained MIT fork, runtime-independent) |
 | User-selected CSV | Customer source of truth |
-| Local application data | Company settings, active draft, and versioned issued-invoice archive metadata |
+| Local application data and selected archive folder | Company settings and active draft; versioned archive metadata follows the selected archive folder |
 
 Exact dependency ranges are recorded in `package.json` and resolved versions in `package-lock.json`.
 
@@ -41,7 +41,7 @@ Current scripts: `npm run dev`, `npm run build`, `npm run smoke`, `npm run packa
 ## Architecture and Product Rules
 
 - Keep the customer CSV as the source of truth. Preserve existing and unknown columns, detect external edits before writing, and avoid silent data loss.
-- Store company settings, the single active draft, and invoice archive metadata locally. Save final PDFs to the user-selected archive folder.
+- Store company settings and the single active draft in app data. Keep invoice archive metadata beside final PDFs in the user-selected archive folder, migrating and preserving existing records when that folder changes.
 - Treat the structured invoice model as the source of truth. Use decimal-safe calculations; never calculate totals from formatted display strings.
 - Keep draft dates as ISO date-only strings. Round each valid line to cents half-up before summing; drafts do not reserve invoice numbers.
 - Keep the editor as the place where values change. Clicking an editable preview field should focus its corresponding editor control; calculated totals and the generated QR graphic are display-only.

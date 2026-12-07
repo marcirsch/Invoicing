@@ -1,5 +1,6 @@
 import { dialog, BrowserWindow } from 'electron';
 import { promises as fs } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 export async function selectArchiveFolder(
   window: BrowserWindow,
@@ -7,7 +8,26 @@ export async function selectArchiveFolder(
   const result = await dialog.showOpenDialog(window, {
     properties: ['openDirectory', 'createDirectory'],
   });
-  return result.canceled ? null : (result.filePaths[0] ?? null);
+  const folderPath = result.canceled ? null : (result.filePaths[0] ?? null);
+  if (!folderPath) return null;
+  await verifyDirectoryWritable(folderPath);
+  return folderPath;
+}
+
+async function verifyDirectoryWritable(directory: string): Promise<void> {
+  const probePath = path.join(
+    directory,
+    `.local-invoicing-${randomUUID()}.tmp`,
+  );
+  try {
+    await fs.writeFile(probePath, '', { flag: 'wx' });
+  } catch {
+    throw new Error(
+      'The selected archive folder cannot be written to. Choose a folder you can edit.',
+    );
+  } finally {
+    await fs.rm(probePath, { force: true }).catch(() => undefined);
+  }
 }
 export async function selectCsv(window: BrowserWindow): Promise<string | null> {
   const result = await dialog.showOpenDialog(window, {

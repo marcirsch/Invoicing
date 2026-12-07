@@ -19,6 +19,7 @@ interface Props {
   onClearArchive(): Promise<boolean>;
   onSelectArchive(): void;
   onSelectLogo(): void;
+  onOpenRepository(): void;
 }
 export function SettingsForm({
   settings,
@@ -31,6 +32,7 @@ export function SettingsForm({
   onClearArchive,
   onSelectArchive,
   onSelectLogo,
+  onOpenRepository,
 }: Props): JSX.Element {
   const [archiveCleared, setArchiveCleared] = useState(false);
   const [clearingArchive, setClearingArchive] = useState(false);
@@ -524,8 +526,10 @@ export function SettingsForm({
         <a
           className="settings-about-repository"
           href="https://github.com/marcirsch/Invoicing"
-          target="_blank"
-          rel="noreferrer"
+          onClick={(event) => {
+            event.preventDefault();
+            onOpenRepository();
+          }}
         >
           Local Invoicing on GitHub ↗
         </a>

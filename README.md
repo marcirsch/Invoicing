@@ -11,13 +11,13 @@ Customer management, invoice drafting and preview, per-row service dates, invoic
 ## Features and local data
 
 - Customer records live in a user-selected CSV file. The app preserves unknown columns and detects external file changes before writing.
-- Company details, invoice preferences, the active draft, and issued-invoice metadata are stored in the app's local user-data directory. Draft data is kept separately from the issued archive.
+- Company details, invoice preferences, and the active draft are stored in the app's local user-data directory. Issued-invoice metadata follows the selected archive folder with the generated PDFs.
 - Invoice lines support service dates, reusable service templates, customer default rates, and exact decimal calculations. Each line is rounded half-up to cents before invoice totals are summed.
 - The editor provides Classic and Simple invoice templates, a measured multi-page A4 preview, and adjustable preview scaling. Invoice paper styling stays independent of the app's System, Light, or Dark appearance.
 - Issuing validates invoice and QR-bill data before consuming an invoice number. It saves an immutable invoice snapshot and writes the PDF to the selected archive folder, with the QR-bill as its last page. Existing PDFs are never replaced; corrections use a replacement invoice with a new number.
 - Swiss QR-bill pages are generated with `swissqrbill` and PDFKit, then appended with `@cantoo/pdf-lib`. Validate output against the SIX guidance effective on the review date before release.
 
-Invoice dates are stored as `YYYY-MM-DD`; automatic due dates use calendar-day arithmetic, and manual due-date overrides persist until reset. Issued snapshots are versioned in `issued-invoices.json` under app user data. An app-data transaction journal supports recovery, and its PDF digest helps reject conflicting output. Archive metadata remains available if the selected folder is moved, with the PDF marked unavailable. Malformed saved drafts are preserved and reported.
+Invoice dates are stored as `YYYY-MM-DD`; automatic due dates use calendar-day arithmetic, and manual due-date overrides persist until reset. Issued snapshots and recovery journals are stored in the selected archive folder beside the PDFs. Existing app-data archives are migrated when an archive folder is selected, and archive metadata follows later folder changes. The transaction journal's PDF digest helps reject conflicting output. Malformed saved drafts are preserved and reported.
 
 ## Documentation
 

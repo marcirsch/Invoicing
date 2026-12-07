@@ -72,7 +72,7 @@ function createWindow(): void {
       event.preventDefault();
   });
 }
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   session.defaultSession.webRequest.onHeadersReceived((details, callback) =>
     callback({
       responseHeaders: {
@@ -93,11 +93,11 @@ app.whenReady().then(() => {
     : app.getPath('userData');
   if (testUserDataPath) app.setPath('userData', userDataPath);
   const store = new SettingsStore(userDataPath);
-  void store.load().then((settings) => {
-    nativeTheme.themeSource = settings.appearance;
-  });
+  const initialSettings = await store.load();
+  nativeTheme.themeSource = initialSettings.appearance;
   const drafts = new DraftStore(userDataPath);
   const archive = new InvoiceArchiveStore(userDataPath);
+  await archive.setArchiveDirectory(initialSettings.archivePath);
   const rendererUrl =
     process.env.ELECTRON_RENDERER_URL ??
     pathToFileURL(path.join(__dirname, '../renderer/index.html')).href;

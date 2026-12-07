@@ -30,6 +30,7 @@ export interface IpcApi {
   createCustomerCsv(): Promise<Result<string | null>>;
   initializeEmptyCustomerCsv(): Promise<Result<string | null>>;
   selectArchiveFolder(): Promise<Result<string | null>>;
+  openRepository(): Promise<Result<boolean>>;
   selectInvoiceLogo(): Promise<Result<string | null>>;
   loadCustomers(delimiter?: CsvDelimiter): Promise<Result<CustomerLoadResult>>;
   listCustomers(): Promise<Result<CustomerLoadResult>>;

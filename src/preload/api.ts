@@ -38,6 +38,8 @@ const api: IpcApi = {
     ipcRenderer.invoke('settings:select-archive') as Promise<
       Result<string | null>
     >,
+  openRepository: () =>
+    ipcRenderer.invoke('app:open-repository') as Promise<Result<boolean>>,
   selectInvoiceLogo: () =>
     ipcRenderer.invoke('settings:select-logo') as Promise<
       Result<string | null>

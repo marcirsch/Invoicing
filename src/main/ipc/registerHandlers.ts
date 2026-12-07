@@ -15,8 +15,43 @@ import {
 } from '../services/invoiceIssuanceService';
 import { registerInvoiceHandlers } from './invoiceHandlers';
 import type { InvoicePrintService } from '../services/invoicePrintService';
+import { registerAppHandlers } from './appHandlers';
 
-function safeFailure(error: unknown, fallback: string) {
+function safeFailure(error: unknown, fallback: string, channel: string) {
+  const errorCode = (error as NodeJS.ErrnoException | null)?.code;
+  if (
+    error instanceof Error &&
+    error.message.startsWith('The selected archive folder cannot be written')
+  )
+    return {
+      ok: false,
+      error: { code: 'archive_folder_unwritable', message: error.message },
+    };
+  if (
+    errorCode &&
+    (channel === 'invoice:issue' || channel.startsWith('archive:')) &&
+    [
+      'EACCES',
+      'EPERM',
+      'EROFS',
+      'ENOSPC',
+      'EDQUOT',
+      'ENOENT',
+      'ENOTDIR',
+      'EBUSY',
+    ].includes(errorCode) &&
+    error instanceof Error
+  )
+    return {
+      ok: false,
+      error: {
+        code: 'archive_write_failed',
+        message:
+          errorCode === 'ENOSPC' || errorCode === 'EDQUOT'
+            ? 'Could not save the invoice because the archive folder has no available storage.'
+            : 'Could not save the invoice in the selected archive folder. Check that the folder still exists and that you can edit it.',
+      },
+    };
   if (error instanceof InvoiceIssueError)
     return {
       ok: false,
@@ -92,7 +127,7 @@ export function registerHandlers(
         const fallback = channel.startsWith('customers:')
           ? 'Could not complete the customer operation. Check the selected file and its permissions.'
           : channel === 'archive:clear'
-            ? 'Could not delete the issued invoice list. Check app data access and try again.'
+            ? 'Could not delete the issued invoice list. Check access to the selected archive folder and try again.'
             : channel === 'archive:delete'
               ? 'Could not delete the invoice. Check archive file access and try again.'
               : channel === 'invoice:issue'
@@ -101,8 +136,10 @@ export function registerHandlers(
                   ? 'Could not recreate the archived PDF. Check the archive folder and try again.'
                   : channel === 'archive:print'
                     ? 'Could not print the selected invoices. Check the printer and try again.'
-                    : 'Could not read or save settings.';
-        return safeFailure(error, fallback);
+                    : channel === 'app:open-repository'
+                      ? 'Could not open the repository page. Check your internet connection and try again.'
+                      : 'Could not read or save settings.';
+        return safeFailure(error, fallback, channel);
       }
     });
   };
@@ -115,9 +152,15 @@ export function registerHandlers(
     pendingCsvPath = null;
     return loaded;
   };
-  registerSettingsHandlers(register, store, loadCsv, (path) => {
-    pendingCsvPath = path;
-  });
+  registerSettingsHandlers(
+    register,
+    store,
+    loadCsv,
+    (path) => {
+      pendingCsvPath = path;
+    },
+    archive,
+  );
   registerCustomerHandlers(
     register,
     store,
@@ -131,6 +174,7 @@ export function registerHandlers(
   );
   if (archive && issuance)
     registerInvoiceHandlers(register, archive, issuance, printService);
+  registerAppHandlers(register);
 }
 
 export type HandlerRegistrar = (

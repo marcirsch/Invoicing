@@ -11,6 +11,7 @@ import {
   selectInvoiceLogo,
 } from '../services/fileDialogService';
 import type { SettingsStore } from '../services/settingsStore';
+import type { InvoiceArchiveStore } from '../services/invoiceArchiveStore';
 import type { HandlerRegistrar } from './registerHandlers';
 
 type CsvLoader = (path: string, delimiter?: CsvDelimiter) => Promise<unknown>;
@@ -19,6 +20,7 @@ export function registerSettingsHandlers(
   store: SettingsStore,
   loadCsv: CsvLoader,
   setPendingPath: (path: string | null) => void,
+  archive?: InvoiceArchiveStore,
 ): void {
   register('settings:get', async () => store.load());
   register('settings:save', async (_event, payload) => {
@@ -49,7 +51,13 @@ export function registerSettingsHandlers(
     const folderPath = await selectArchiveFolder(window);
     if (!folderPath) return null;
     const settings = await store.load();
-    await store.savePreferences({ ...settings, archivePath: folderPath });
+    if (archive) await archive.setArchiveDirectory(folderPath);
+    try {
+      await store.savePreferences({ ...settings, archivePath: folderPath });
+    } catch (error) {
+      if (archive) await archive.setArchiveDirectory(settings.archivePath);
+      throw error;
+    }
     return folderPath;
   });
   register('settings:select-logo', async (event) => {

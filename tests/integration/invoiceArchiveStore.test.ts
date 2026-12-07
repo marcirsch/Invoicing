@@ -17,6 +17,80 @@ afterEach(async () => {
 });
 
 describe('InvoiceArchiveStore', () => {
+  it('moves the archive index with the selected folder and carries records forward', async () => {
+    const fixture = await createFixture();
+    await fixture.store.commit(fixture.record, fixture.pdfBytes);
+    const firstFolder = path.join(
+      path.dirname(fixture.record.pdfPath),
+      'first',
+    );
+    const secondFolder = path.join(
+      path.dirname(fixture.record.pdfPath),
+      'second',
+    );
+    const sourceIndex = path.join(
+      path.dirname(fixture.journalPath),
+      'issued-invoices.json',
+    );
+    const firstIndex = path.join(firstFolder, 'issued-invoices.json');
+    const secondIndex = path.join(secondFolder, 'issued-invoices.json');
+
+    await fixture.store.setArchiveDirectory(firstFolder);
+
+    expect(JSON.parse(await readFile(firstIndex, 'utf8')).invoices).toEqual([
+      fixture.record,
+    ]);
+    await expect(readFile(sourceIndex)).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+    await expect(fixture.store.read(fixture.record.id)).resolves.toEqual(
+      fixture.record,
+    );
+
+    await fixture.store.setArchiveDirectory(secondFolder);
+
+    expect(JSON.parse(await readFile(secondIndex, 'utf8')).invoices).toEqual([
+      fixture.record,
+    ]);
+    await expect(readFile(firstIndex)).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+    await expect(fixture.store.list()).resolves.toHaveLength(1);
+  });
+
+  it('preserves the source archive when the destination has a conflicting record', async () => {
+    const fixture = await createFixture();
+    await fixture.store.commit(fixture.record, fixture.pdfBytes);
+    const destination = path.join(
+      path.dirname(fixture.record.pdfPath),
+      'conflict',
+    );
+    const sourceIndex = path.join(
+      path.dirname(fixture.journalPath),
+      'issued-invoices.json',
+    );
+    const conflictingRecord = {
+      ...fixture.record,
+      notes: 'different snapshot',
+    };
+    await mkdir(destination, { recursive: true });
+    await writeFile(
+      path.join(destination, 'issued-invoices.json'),
+      JSON.stringify({ version: 1, invoices: [conflictingRecord] }),
+    );
+
+    await expect(
+      fixture.store.setArchiveDirectory(destination),
+    ).rejects.toThrow(/conflicting invoice records/);
+
+    await expect(readFile(sourceIndex, 'utf8')).resolves.toContain(
+      fixture.record.id,
+    );
+    await expect(fixture.store.read(fixture.record.id)).resolves.toEqual(
+      fixture.record,
+    );
+  });
+
   it('commits immutable snapshot metadata and does not overwrite PDF files', async () => {
     const fixture = await createFixture();
     await fixture.store.commit(fixture.record, fixture.pdfBytes);

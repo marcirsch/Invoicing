@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { registerInvoiceHandlers } from '../../src/main/ipc/invoiceHandlers';
+import { registerAppHandlers } from '../../src/main/ipc/appHandlers';
 import type { HandlerRegistrar } from '../../src/main/ipc/registerHandlers';
 import { isTrustedSenderUrl } from '../../src/main/security/trustedSender';
 import { customerSchema } from '../../src/shared/validation/customerValidation';
@@ -7,6 +8,26 @@ import { settingsSchema } from '../../src/shared/validation/settingsValidation';
 import { defaultSettings } from '../../src/shared/domain/settingsDefaults';
 
 describe('IPC boundary validation', () => {
+  it('opens only the fixed repository URL through the external-link handler', async () => {
+    const handlers = new Map<string, Parameters<HandlerRegistrar>[1]>();
+    const register: HandlerRegistrar = (channel, operation) => {
+      handlers.set(channel, operation);
+    };
+    const openExternal = vi.fn(async () => undefined);
+    registerAppHandlers(register, openExternal);
+
+    await expect(
+      handlers.get('app:open-repository')!({} as never),
+    ).resolves.toBe(true);
+    expect(openExternal).toHaveBeenCalledWith(
+      'https://github.com/marcirsch/Invoicing',
+    );
+    openExternal.mockRejectedValueOnce(new Error('open failed'));
+    await expect(
+      handlers.get('app:open-repository')!({} as never),
+    ).rejects.toThrow('open failed');
+  });
+
   it('validates invoice print IDs, resolves snapshots, and handles cancellation', async () => {
     const handlers = new Map<string, Parameters<HandlerRegistrar>[1]>();
     const register: HandlerRegistrar = (channel, operation) => {

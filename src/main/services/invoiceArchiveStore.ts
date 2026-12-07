@@ -1,5 +1,5 @@
 import { promises as fs } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { z } from 'zod';
 import type {
@@ -30,16 +30,81 @@ const pdfRepairJournalSchema = z.object({
 
 export class InvoiceArchiveStore {
   private tail: Promise<unknown> = Promise.resolve();
+  private dataDirectory: string;
   private get indexPath(): string {
-    return path.join(this.userDataPath, 'issued-invoices.json');
+    return path.join(this.dataDirectory, 'issued-invoices.json');
   }
   private get journalPath(): string {
-    return path.join(this.userDataPath, 'invoice-issue-journal.json');
+    return path.join(this.dataDirectory, 'invoice-issue-journal.json');
   }
   private get pdfRepairJournalPath(): string {
-    return path.join(this.userDataPath, 'invoice-pdf-repair-journal.json');
+    return path.join(this.dataDirectory, 'invoice-pdf-repair-journal.json');
   }
-  constructor(private readonly userDataPath: string) {}
+  constructor(private readonly userDataPath: string) {
+    this.dataDirectory = userDataPath;
+  }
+
+  /** Moves the archive index to the selected PDF folder, preserving all records. */
+  setArchiveDirectory(directory: string | null): Promise<void> {
+    const destination = directory ?? this.userDataPath;
+    const operation = this.tail.then(async () => {
+      if (samePath(destination, this.dataDirectory)) return;
+      const source = this.dataDirectory;
+      await this.recoverInternal();
+      await fs.mkdir(destination, { recursive: true });
+      const targetStore = new InvoiceArchiveStore(destination);
+      await targetStore.recover();
+      const [sourceRecords, destinationRecords] = await Promise.all([
+        this.readRecords(),
+        targetStore.readRecords(),
+      ]);
+      const merged = new Map(
+        destinationRecords.map((record) => [record.id, record]),
+      );
+      for (const record of sourceRecords) {
+        const existing = merged.get(record.id);
+        if (existing && JSON.stringify(existing) !== JSON.stringify(record))
+          throw new Error(
+            'Archive folders contain conflicting invoice records.',
+          );
+        const revisionConflict = [...merged.values()].some(
+          (item) =>
+            item.id !== record.id &&
+            item.invoiceNumber === record.invoiceNumber &&
+            item.revision === record.revision,
+        );
+        const transactionConflict = [...merged.values()].some(
+          (item) =>
+            item.id !== record.id &&
+            item.transactionId === record.transactionId,
+        );
+        if (revisionConflict || transactionConflict)
+          throw new Error(
+            'Archive folders contain conflicting invoice records.',
+          );
+        merged.set(record.id, record);
+      }
+      const payload = persistedInvoiceArchiveSchema.parse({
+        version: 1,
+        invoices: [...merged.values()],
+      });
+      const temp = path.join(destination, `issued-invoices.${process.pid}.tmp`);
+      await fs.writeFile(temp, JSON.stringify(payload, null, 2));
+      await replaceFile(temp, path.join(destination, 'issued-invoices.json'));
+      const verified = await targetStore.readRecords();
+      if (JSON.stringify(verified) !== JSON.stringify(payload.invoices))
+        throw new Error(
+          'The archive index could not be verified after migration.',
+        );
+      this.dataDirectory = destination;
+      await Promise.all([
+        fs.rm(path.join(source, 'issued-invoices.json'), { force: true }),
+        fs.rm(path.join(source, 'issued-invoices.json.tmp'), { force: true }),
+      ]);
+    });
+    this.tail = operation.catch(() => undefined);
+    return operation;
+  }
 
   async list(): Promise<InvoiceArchiveEntry[]> {
     await this.recover();
@@ -92,7 +157,7 @@ export class InvoiceArchiveStore {
   }
   async commit(record: IssuedInvoice, pdfBytes: Uint8Array): Promise<void> {
     const operation = this.tail.then(async () => {
-      await fs.mkdir(this.userDataPath, { recursive: true });
+      await fs.mkdir(this.dataDirectory, { recursive: true });
       const pdfDirectory = path.dirname(record.pdfPath);
       await fs.mkdir(pdfDirectory, { recursive: true });
       if (
@@ -162,7 +227,7 @@ export class InvoiceArchiveStore {
         await fs.writeFile(tempIndex, JSON.stringify(payload, null, 2), {
           flag: 'wx',
         });
-        await fs.rename(tempIndex, this.indexPath);
+        await replaceFile(tempIndex, this.indexPath);
         await fs.writeFile(
           this.journalPath,
           JSON.stringify({
@@ -246,7 +311,7 @@ export class InvoiceArchiveStore {
       await fs.writeFile(tempIndex, JSON.stringify(payload, null, 2), {
         flag: 'wx',
       });
-      await fs.rename(tempIndex, this.indexPath);
+      await replaceFile(tempIndex, this.indexPath);
 
       if (deletePdf) await fs.rm(record.pdfPath, { force: true });
     });
@@ -367,7 +432,7 @@ export class InvoiceArchiveStore {
     });
     const indexTemp = `${this.indexPath}.tmp`;
     await fs.writeFile(indexTemp, JSON.stringify(updated, null, 2));
-    await fs.rename(indexTemp, this.indexPath);
+    await replaceFile(indexTemp, this.indexPath);
     await fs.rm(this.journalPath, { force: true });
     await fs.rm(temp, { force: true });
   }
@@ -453,4 +518,33 @@ async function pathExists(filePath: string): Promise<boolean> {
     .access(filePath)
     .then(() => true)
     .catch(() => false);
+}
+
+function samePath(left: string, right: string): boolean {
+  const resolvedLeft = path.resolve(left);
+  const resolvedRight = path.resolve(right);
+  return process.platform === 'win32'
+    ? resolvedLeft.toLocaleLowerCase('en-US') ===
+        resolvedRight.toLocaleLowerCase('en-US')
+    : resolvedLeft === resolvedRight;
+}
+
+async function replaceFile(temporaryPath: string, destinationPath: string) {
+  if (process.platform !== 'win32') {
+    await fs.rename(temporaryPath, destinationPath);
+    return;
+  }
+  const previousPath = `${destinationPath}.${randomUUID()}.previous`;
+  try {
+    await fs.rename(destinationPath, previousPath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
+  try {
+    await fs.rename(temporaryPath, destinationPath);
+  } catch (error) {
+    await fs.rename(previousPath, destinationPath).catch(() => undefined);
+    throw error;
+  }
+  await fs.rm(previousPath, { force: true });
 }

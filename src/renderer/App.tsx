@@ -171,6 +171,11 @@ function MainApp(): JSX.Element {
     else if (result.value)
       settings.setSettings({ ...settings.settings, archivePath: result.value });
   }
+  async function openRepository() {
+    const result = await window.invoicing.openRepository();
+    if (!result.ok) settings.setError(result.error.message);
+    else settings.setError(null);
+  }
   async function chooseLogo() {
     const result = await window.invoicing.selectInvoiceLogo();
     if (!result.ok) settings.setError(result.error.message);
@@ -422,6 +427,7 @@ function MainApp(): JSX.Element {
           onClearArchive={clearInvoiceArchive}
           onSelectArchive={() => void chooseArchive()}
           onSelectLogo={() => void chooseLogo()}
+          onOpenRepository={() => void openRepository()}
         />
       ) : editing !== undefined &&
         !customerState.requiresDefaultRateMigration ? (
