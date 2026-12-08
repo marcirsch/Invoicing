@@ -1,7 +1,7 @@
 {
   "name": "local-invoicing",
   "productName": "Local Invoicing",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Local desktop invoicing for Swiss small businesses",
   "author": "Local Invoicing",
